@@ -19,7 +19,7 @@
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const WL_ICON = '<svg class="wl-ic" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg>';
   const kindOf = im => im.derived && im.derived.cmap ? im.derived.cmap : im.modality === 'PET' || im.modality === 'SPECT' ? 'pet' : im.modality === 'CT' ? 'hot' : 'gray';   // cartes calculées : leur palette (chaud / froid, chaud)   // IRM (FLAIR, T2, T1 injecté…) en gris, comme le T1
-  const ROI_COLORS = ['#ff5ad1', '#4cc9f0', '#7bd389', '#ffcf4a', '#ff7a45', '#b18cff'];
+  const ROI_COLORS = ['#ff5ad1', '#4cc9f0', '#7bd389', '#ffcf4a', '#ff7a45', '#b18cff']; SV.ROI_COLORS = ROI_COLORS;   // aussi pour les volumes (volumes_ui.js)
   /** axes d'écran d'une coupe de normale N, aux conventions des coupes orthogonales (repère B = { ex, ey, ez }, AC-PC s'il
    *  est défini) : coupe plutôt verticale → haut du crâne en haut ; plutôt horizontale → l'avant en haut ; droite du patient
    *  à gauche de l'écran en convention radiologique (xs = −1) ; l'avant à gauche en sagittal */
@@ -58,10 +58,10 @@
       if (last && last !== key && V[last] && fam !== 'loc') return copy(V[last]);
       if (fam === 'plan') { const b = this.slicePresets().find(x => x.anat); return Object.assign(base, { base: b ? b.base : null, autoCT: false }); }   // planification : une seule image (T1 injecté, sinon T1, sinon FLAIR), sans calque
       if (['sz', 'work', 'pres'].includes(fam) && V.imaging) return copy(V.imaging);   // première vue de ce genre : réglages de Dossier › Imagerie
-      const ref = S.refImaging(d), reg = im => im === ref || !!(im.coreg && im.coreg.T);
+      const ref = S.refImaging(d), reg = im => S.isRegistered(d, im);
       if (fam === 'stim' || fam === 'thermo') {
-        const fl = d.imaging.filter(im => im.modality === 'FLAIR' && reg(im)).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-        return Object.assign(base, { base: fl && fl !== ref ? fl.id : null, labels: 'none', labOpacity: 0.22, autoCT: false, showTc: fam === 'thermo' });   // v5.1 : parcellation au choix (Multimodalité)
+        const fl = d.imaging.filter(im => im.modality === 'FLAIR' && !im.derived && reg(im)).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+        return Object.assign(base, { base: fl && fl !== ref ? S.activeRegImage(d, fl).id : null, labels: 'none', labOpacity: 0.22, autoCT: false, showTc: fam === 'thermo' });   // v5.1 : parcellation au choix (Multimodalité)
       }
       if (fam === 'loc') {
         const W = this.ui.ce || {}, ct = (W.ctId && S.byId(d.imaging, W.ctId)) || d.imaging.find(im => im.modality === 'CT' && im.timepoint === 'postimplant') || d.imaging.find(im => im.modality === 'CT'), ok = ct && ct.coreg && ct.coreg.T;
@@ -72,10 +72,10 @@
     /** images de base proposées en un clic (si elles existent, recalées) : T1 injecté, T1, FLAIR, FLAIR + TEP ;
      *  anat = candidates à l'image par défaut de la planification, dans cet ordre */
     slicePresets() {
-      const d = this.dossier; if (!d) return []; const ref = S.refImaging(d), reg = im => im === ref || !!(im.coreg && im.coreg.T);
+      const d = this.dossier; if (!d) return []; const ref = S.refImaging(d), reg = im => S.isRegistered(d, im);   // v3.6.0 : recalée par sa version précise aussi (la rapide retirée)
       const rep = d.imagingRep || {}, repOf = m => { const im = rep[m] && S.byId(d.imaging, rep[m]); return im && reg(im) ? im : null; };   // v5.1 : examen « représentatif » choisi dans la liste des images
       const last = m => repOf(m) || d.imaging.filter(im => im.modality === m && reg(im) && !im.derived).sort((a, b) => (b === ref) - (a === ref) || String(b.date).localeCompare(String(a.date)))[0];
-      const id = im => im && im !== ref ? im.id : null, t1c = last('T1c'), t1 = last('T1') || (ref && ref.modality !== 'T1c' ? ref : null), fl = last('FLAIR'), pet = last('PET'), out = [];
+      const id = im => im && im !== ref ? S.activeRegImage(d, im).id : null, t1c = last('T1c'), t1 = last('T1') || (ref && ref.modality !== 'T1c' ? ref : null), fl = last('FLAIR'), pet = last('PET'), out = [];
       if (t1c) out.push({ key: 't1c', label: 'T1 gado', title: 'T1 injecté (gadolinium)', base: id(t1c), overlays: [], anat: true, rank: 0 });
       if (t1) out.push({ key: 't1', label: 'T1', title: 'T1 3D', base: id(t1), overlays: [], anat: true, rank: 1 });
       if (fl) out.push({ key: 'flair', label: 'FLAIR', title: 'FLAIR 3D', base: id(fl), overlays: [], anat: true, rank: 2 });
@@ -90,7 +90,7 @@
       st.base = P.base; st.baseWin = null; st.overlays = P.overlays.map(o => Object.assign({}, st.overlays.find(x => x.id === o.id) || {}, o));
       this.updateImagingLayers().then(() => this.renderImagingBar());
     },
-    slvLabel() { const k = this._slvKey || '', f = k.split(':')[0]; return { imaging: 'Dossier › Imagerie', loc: 'Localisation', stim: 'Stimulations', thermo: 'Thermocoagulations', plan: 'Planification', sz: 'cette crise', pres: 'présentation du staff', work: 'espace de travail', pimpl: 'implantation (diaporama)', psurg: 'intervention proposée', proc: 'intervention' }[f] || f; },
+    slvLabel() { const k = this._slvKey || '', f = k.split(':')[0]; return { imaging: 'Dossier › Imagerie', loc: 'Localisation', stim: 'Stimulations', thermo: 'Thermocoagulations', plan: 'Planification', sz: 'cette crise', pres: 'présentation du staff', work: 'espace de travail', pimpl: 'implantation (diaporama)', psurg: 'intervention proposée', proc: 'intervention', brush: 'pinceau 3D' }[f] || f; },
     slvDisplay(st) { const o = {}; for (const k of Object.keys(st || {})) if (!['elec', 'elecK', 'pair', 'mode'].includes(k)) o[k] = st[k]; return JSON.stringify(o); },
     /** change de contexte : les réglages du contexte quitté restent dans le dossier (d.sliceViews), ceux du nouveau
      *  contexte sont repris (ou créés) ; les coupes déjà montées sont mises à jour */
@@ -142,7 +142,8 @@
       const S3 = this.slices = new SV.Slices(box, { radiological: st.radiological, main: st.main || 'axial' }); this._ipHost = host; this._ipSpace = space;
       S3.onMain = k => { this.slvState().main = k; };
       S3.labelName = (Lr, v) => Lr.names ? Lr.names(v) : v;
-      S3.setReference(refVol); S3.setAlign(space === 'tpl' ? null : this.acpcAxes()); if (keep) { S3.cursor = keep.cursor.slice(); S3.zoom = keep.zoom || 1; if (keep.viewC) S3.viewC = keep.viewC.slice(); if (keep.pan) S3.pan = keep.pan.map(q => q.slice()); }
+      S3.setReference(refVol); S3.setAlign(space === 'tpl' ? null : this.acpcAxes()); S3.home = this.slvHome(space); if (S3.home && !keep) { S3.cursor = S3.home.slice(); S3.viewC = S3.home.slice(); }   // v3.6.0 : origine de l'image au milieu d'AC-PC
+      if (keep) { S3.cursor = keep.cursor.slice(); S3.zoom = keep.zoom || 1; if (keep.viewC) S3.viewC = keep.viewC.slice(); if (keep.pan) S3.pan = keep.pan.map(q => q.slice()); }
       S3.setMode(st.mode); S3.wlTarget = st.wlTarget; S3.markerAlpha = st.elecAlpha != null ? st.elecAlpha : 1;
       S3.onWindow = L => { if (L.id === 'base') st.baseWin = L.win.slice(); else { const o = st.overlays.find(x => 'ov:' + x.id === L.id); if (o) o.win = L.win.slice(); } this.syncSlices3d(); const lr = host.querySelector('.ipl-win-' + (L.id === 'base' ? 'base' : L.id.slice(3))); if (lr) lr.textContent = Math.round(L.win[0]) + '–' + Math.round(L.win[1]); };
       S3.onCursor = p => {
@@ -170,6 +171,7 @@
     /** calques des coupes d'après l'état : image de base, superpositions (dans l'ordre), parcellation */
     async updateImagingLayers() {
       const d = this.dossier, S3 = this.slices, st = this.slvState(); if (!S3 || !d) return;
+      if (this.viewerVolumes) this.viewerVolumes().catch(e => console.warn(e));   // v3.6.0 : volumes affichés aussi dans la vue 3D
       if (this.slvSpace() === 'tpl') {   // gabarit : T1 MNI, parcellation du gabarit, électrodes ; v3.2.0 : images du patient ramenées par l'affine patient → gabarit (ni ROI, ni contours)
         const T = await this.tplVolumes(); if (S3 !== this.slices) return;
         const lab = st.labels && st.labels !== 'seg' && this.sliceLabelLayer && this.sliceLabelLayer(st.labels, 'tpl');
@@ -180,22 +182,24 @@
         if (this.updateSlices3d && this.slices3dShown && this.slices3dShown()) this.updateSlices3d();
         return;
       }
-      const ref = S.refImaging(d), baseIm = (st.base && S.byId(d.imaging, st.base)) || ref; if (!baseIm) return;
+      // v3.6.0 : une image d'origine s'affiche par sa version de recalage en service (la précise si elle l'est), sauf « originale »
+      const ref = S.refImaging(d), served = im => im && !im.derived && im !== ref ? S.activeRegImage(d, im) : im, baseIm = served((st.base && S.byId(d.imaging, st.base)) || ref); if (!baseIm) return;
       const tok = this._ipTok = (this._ipTok || 0) + 1;
       const layers = [];
       try {
         const bv = await this.imagingVolume(baseIm);
         layers.push({ id: 'base', name: V.modality[baseIm.modality] || baseIm.modality, vol: bv, T: baseIm !== ref && baseIm.coreg && baseIm.coreg.T ? M4.from(baseIm.coreg.T) : null, kind: st.baseKind || 'gray', opacity: 1, win: st.baseWin || null, mip: baseIm.modality === 'CT' ? st.baseMip || 0 : 0, mipPlanes: MIP_PLANES });
         for (const o of st.overlays) {
-          const im = S.byId(d.imaging, o.id); if (!im || im === baseIm) continue;
+          const im0 = S.byId(d.imaging, o.id), im = im0 && !o.native ? served(im0) : im0; if (!im || im === baseIm) continue;
           const vol = await this.imagingVolume(im), ct = im.modality === 'CT';
-          const D0 = im.derived || {}; layers.push({ id: 'ov:' + im.id, name: (im.modality === 'other' && im.derived ? '' : (V.modality[im.modality] || im.modality) + ' · ') .replace(/ · $/, '') + (im.derived ? (im.modality === 'other' ? '' : ' · ') + (im.derived.short || 'dérivée') : o.native ? ' (sans recalage)' : ''), vol, T: !o.native && im !== ref && im.coreg && im.coreg.T ? M4.from(im.coreg.T) : null, mip: o.mip || 0, mipPlanes: MIP_PLANES, kind: o.kind || kindOf(im), opacity: o.opacity == null ? (D0.cmap ? 0.8 : 0.5) : o.opacity, visible: o.on !== false, win: o.win || (ct ? [500, 3000] : D0.win ? D0.win.slice() : null), threshold: ct ? (o.threshold == null ? 500 : o.threshold) : D0.thr != null ? D0.thr : null, unregistered: im !== ref && !(im.coreg && im.coreg.T) });
+          const D0 = im.derived || {}; layers.push({ id: 'ov:' + o.id, name: (im.modality === 'other' && im.derived ? '' : (V.modality[im.modality] || im.modality) + ' · ') .replace(/ · $/, '') + (im.derived ? (im.modality === 'other' ? '' : ' · ') + (im.derived.short || 'dérivée') : o.native ? ' (sans recalage)' : ''), vol, T: !o.native && im !== ref && im.coreg && im.coreg.T ? M4.from(im.coreg.T) : null, mip: o.mip || 0, mipPlanes: MIP_PLANES, kind: o.kind || kindOf(im), opacity: o.opacity == null ? (D0.cmap ? 0.8 : 0.5) : o.opacity, visible: o.on !== false, win: o.win || (ct ? [500, 3000] : D0.win ? D0.win.slice() : null), threshold: ct ? (o.threshold == null ? 500 : o.threshold) : D0.thr != null ? D0.thr : null, unregistered: im !== ref && !(im.coreg && im.coreg.T) });
         }
       } catch (e) { this.toast(e.message, 4000); }
       const xl = this.extraLayers ? await this.extraLayers('pat') : [];   // v3.2.0 : calques supplémentaires (layers_extra.js)
       if (tok !== this._ipTok || S3 !== this.slices) return;
       const lab = this.sliceLabelLayer && this.sliceLabelLayer(st.labels); if (lab) layers.push(Object.assign(lab, { opacity: st.labOpacity }));
       layers.push(...xl);
+      if (this._brushLayer && this._slvKey === 'brush') layers.push(this._brushLayer);   // v3.6.0 : dessins et volume du pinceau 3D
       S3.setLayers(layers); S3.wlTarget = st.wlTarget === 'base' ? 'base' : 'ov:' + st.wlTarget;
       if (st.elec) this.electrodeCheckMarkers(); else if (this.sliceMarkers) this.sliceMarkers();
       this.sliceRois(); this.updateContours();
@@ -245,8 +249,11 @@
             <button class="mini-btn" data-a="go" title="placer le réticule sur la ROI">⌖</button><button class="mini-btn" data-a="here" title="replacer la ROI au réticule">↧</button><b class="x" data-a="rm" title="supprimer">✕</b>
             <input class="nt" value="${esc(r.notes || '')}" placeholder="note (vue en staff, dans le compte rendu)">${(d.lesions || []).length ? `<select class="les" title="lésion à laquelle cette ROI se rapporte (compte rendu : une ligne par lésion ou ROI)"><option value="">— ROI libre (sans lésion)</option>${d.lesions.map(l => `<option value="${l.id}"${r.lesionId === l.id ? ' selected' : ''}>lésion : ${esc(l.label || V.lesionType[l.type] || '')}</option>`).join('')}</select>` : ''}</div>`).join('') || '<div class="hint">Aucune ROI. Placez le réticule sur la zone d’intérêt (dysplasie suspectée, lésion…), puis ajoutez une sphère ou une flèche.</div>'}
           <div class="btnrow"><button class="mini-btn primary" data-add="sphere">+ sphère au réticule</button><button class="mini-btn" data-add="arrow">+ flèche au réticule</button></div>
-          <div class="hint">Coordonnées dans le monde du T1 de référence ; affichées dans les coupes (et la vue 3D avec l’anatomie du patient), en staff et dans le compte rendu.</div>`;
+          <div class="hint">Coordonnées dans le monde du T1 de référence ; affichées dans les coupes (et la vue 3D avec l’anatomie du patient), en staff et dans le compte rendu.</div>
+          ${this.volumeListHtml ? `<div class="ctx-head" style="margin-top:8px">Volumes <span class="muted small">cavités, ROI dessinées, résections prévues, masques ; « afficher » : coupes et vue 3D</span><span class="spacer"></span><button class="mini-btn" data-a="brush">✎ dessiner…</button></div><div class="ip-vols">${this.volumeListHtml(S.volumes(d).sort((a, b) => String(b.derived.date || '').localeCompare(String(a.derived.date || ''))), { empty: 'Aucun volume : dessinez-en un au pinceau 3D, ou segmentez une cavité (écran de l’intervention).' })}</div>` : ''}`;
         panel.querySelector('.all').onchange = e => { st.showRois = e.target.checked; this.sliceRois(); };
+        const vb = panel.querySelector('.ip-vols'); if (vb) this.volumeListBind(vb, { redraw: draw });
+        const br = panel.querySelector('[data-a=brush]'); if (br) br.onclick = () => { this.closeMenu(); this.volumeBrush({ after: () => { if (this.ui.screen === 'imaging' && this.renderVolumesCard) this.renderVolumesCard(document.getElementById('imVols')); } }); };
         panel.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add, n = (d.rois || []).length; const r = S.addRoi(d, { kind: k, p: S3.cursor.slice(), r: 5, label: k === 'arrow' ? 'Flèche ' + (n + 1) : 'ROI ' + (n + 1), color: ROI_COLORS[n % ROI_COLORS.length], by: SV.Library.user }); st.showRois = true; save(r, 'ROI ajoutée'); draw(); const lb = panel.querySelector(`.roi-row[data-id="${r.id}"] .lb`); if (lb) { lb.focus(); lb.select(); } });
         panel.querySelectorAll('.roi-row').forEach(row => {
           const r = S.byId(d.rois, row.dataset.id);
@@ -274,7 +281,7 @@
       const PR = tpl ? [] : this.slicePresets(), quickH = PR.length >= 1 ? `<div class="seg ip-quick" title="image de base en un clic (réglages fins : Calques ▾)">${PR.map(P => `<button data-preset="${P.key}" class="${this.slicePresetOn(P, st) ? 'on' : ''}" title="${esc(P.title)}">${esc(P.label)}</button>`).join('')}</div>` : '';
       const modeH = `<div class="seg ip-mode" title="action de la souris dans les coupes">${[['cursor', '✛', 'curseur : cliquer / glisser'], ['wl', WL_ICON, 'contraste et luminosité : glisser ↔ contraste, ↕ luminosité (sans déplacer le curseur) — aussi Maj + glisser dans le mode curseur'], ['pan', '✋', 'déplacer la vue (aussi clic droit + glisser)']].map(([m, i, t]) => `<button data-m="${m}" class="${st.mode === m ? 'on' : ''}" title="${t}">${i}</button>`).join('')}</div>`;
       const zoomH = `<button class="mini-btn" data-a="zin" title="zoom +">＋</button><button class="mini-btn" data-a="zout" title="zoom −">－</button>`;
-      const resetH = `<button class="mini-btn ip-home" data-a="reset" title="vue d’origine : recentrer, zoom 1, contraste par défaut"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.2 7.6 8 2.6l5.8 5M3.9 6.3v7.2h3V9.9h2.2v3.6h3V6.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></button>`;
+      const resetH = `<button class="mini-btn ip-home" data-a="reset" title="vue d’origine : curseur et vue au milieu du segment AC-PC (origine de l’image), zoom 1, contraste par défaut"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.2 7.6 8 2.6l5.8 5M3.9 6.3v7.2h3V9.9h2.2v3.6h3V6.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></button>`;
       const layersH = tpl && !(this.patientAnat && this.patientAnat.toTemplate) ? '' : `<button class="mini-btn" data-a="layers" title="image de base, superpositions, électrodes, ROI, fenêtres">Calques ▾</button>`;
       const elecH = `<button class="mini-btn${E ? ' on' : ''}" data-a="elec" title="aligner les coupes sur une électrode (vérification)">Électrode ▾</button>`;
       const nMulti = [st.labels && st.labels !== 'none', (st.extraLabs || []).length, st.showElec !== false, st.showRois !== false && (d.rois || []).length, st.showTc, (st.contours || {}).pial || (st.contours || {}).white].filter(Boolean).length;
@@ -296,7 +303,7 @@
         root.querySelectorAll('[data-or]').forEach(b => b.onclick = () => { st.elecOrtho = b.dataset.or === 'ortho'; if (st.elec) this.checkElectrode(st.elec, true); this.renderImagingBar(); });
         root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; S3.setMode(st.mode); if (inMenu) this.closeMenu(); this.renderImagingBar(); });
         on('zin', () => S3.setZoom(S3.zoom * 1.25)); on('zout', () => S3.setZoom(S3.zoom / 1.25));
-        on('reset', () => { S3.resetView(); S3.resetWindow(S3.wlTarget); });
+        on('reset', () => { S3.home = this.slvHome(this._ipSpace) || S3.home; S3.resetView({ cursor: true }); S3.resetWindow(S3.wlTarget); });   // v3.6.0 : origine = milieu AC-PC
         const lay = act('layers'); if (lay) lay.onclick = e => this.layersMenu(compact ? bar.querySelector('[data-a=layers]') : e.currentTarget);
         const mu = act('multi'); if (mu) mu.onclick = e => { if (inMenu) this.closeMenu(); this.multiMenu(compact ? bar : e.currentTarget); };
         const op = act('opts'); if (op) op.onclick = e => { if (inMenu) this.closeMenu(); this.sliceOptionsMenu(compact ? bar : e.currentTarget); };
@@ -325,8 +332,9 @@
         bind(panel, true); const r = more.getBoundingClientRect(); this.popupMenu([{ node: panel }], r.right - 380, r.bottom + 4);
       };
     },
-    sliceLabHtml(st) { const anat = this.patientAnat;
-      return `<select class="ip-lab" title="parcellation affichée"><option value="none">parcellation —</option>${anat ? `<option value="vep"${st.labels === 'vep' ? ' selected' : ''}>régions VEP</option><option value="act"${st.labels === 'act' ? ' selected' : ''}>activation de la crise</option>${this.ui.wm === 'semioSeeg' ? `<option value="onset"${st.labels === 'onset' ? ' selected' : ''}>régions des plots de la crise</option>` : ''}<option value="seg"${st.labels === 'seg' ? ' selected' : ''}>segmentation</option><option value="quant"${st.labels === 'quant' ? ' selected' : ''} title="régions colorées par la valeur maximale (ou moyenne) des plots qu'elles contiennent, pour le jeu affiché dans Analyses (EI, cEI, PEI, taux…)">valeurs (Analyses)</option>` : ''}<option value="lesion"${st.labels === 'lesion' ? ' selected' : ''}>lésions</option>${this._slvSurg ? `<option value="surg"${st.labels === 'surg' ? ' selected' : ''}>régions de l’intervention</option>` : ''}</select>`;
+    sliceLabHtml(st) { const anat = this.patientAnat, d = this.dossier, o = (v, l, t) => `<option value="${v}"${st.labels === v ? ' selected' : ''}${t ? ` title="${t}"` : ''}>${l}</option>`;
+      // v3.6.0 : noms des calques ; les autres se superposent dans « Calques » (Multimodalité)
+      return `<select class="ip-lab" title="calque principal (les autres se cochent dans Multimodalité ▾ › Calques)"><option value="none">calque —</option>${anat ? o('vep', 'Atlas VEP') + o('act', 'Régions symptomatogènes') + (this.ui.wm === 'semioSeeg' ? o('onset', 'Régions des plots de la crise') : '') + (this.slvSpace && this.slvSpace() === 'tpl' ? '' : o('seg', 'Atlas Desikan-Killiany')) + o('quant', 'valeurs (Analyses)', 'régions colorées par la valeur maximale (ou moyenne) des plots qu’elles contiennent, pour le jeu affiché dans Analyses (EI, cEI, PEI, taux…)') : ''}${o('lesion', 'Régions lésionnelles')}${this._slvSurg || (d && S.lastSurgery && S.lastSurgery(d)) ? o('surg', 'Régions opérées (atlas)') : ''}</select>`;
     },
     sliceContourHtml(st) { const anat = this.patientAnat;
       return anat ? `<span class="ip-contours" title="contours de l'anatomie calculée, pour vérifier la segmentation"><label class="chip" title="surface piale : maillage du cortex utilisé dans la 3D (rouge)"><input type="checkbox" class="ip-cp"${(st.contours || {}).pial ? ' checked' : ''}> <i class="ct-sw" style="background:#ff5a5a"></i>piale</label><label class="chip" title="interface substance blanche / substance grise, d'après la segmentation (jaune)"><input type="checkbox" class="ip-cw"${(st.contours || {}).white ? ' checked' : ''}> <i class="ct-sw" style="background:#ffd23f"></i>SB / SG</label></span>` : '';
@@ -339,13 +347,13 @@
       const draw = () => {
         const ct = this.sliceContourHtml(st);
         panel.innerHTML = `<div class="ctx-head">Multimodalité · par-dessus les coupes</div>
-          <div class="ipm-sec"><div class="ipm-h">Parcellation, valeurs</div><div class="row">${this.sliceLabHtml(st)}<input type="range" class="lop" min="0" max="100" value="${Math.round(st.labOpacity * 100)}" title="opacité"></div>${ct ? `<div class="row">${ct}</div>` : ''}</div>
+          <div class="ipm-sec"><div class="ipm-h">Calque principal (atlas, valeurs)</div><div class="row">${this.sliceLabHtml(st)}<input type="range" class="lop" min="0" max="100" value="${Math.round(st.labOpacity * 100)}" title="opacité"></div>${ct ? `<div class="row">${ct}</div>` : ''}</div>
           ${this.extraLayersHtml ? this.extraLayersHtml(st) : ''}
           ${this.ui.wm === 'semioSeeg' && this.ui.screen === 'work' ? `<div class="ipm-sec"><label class="chip" title="plots marqués début (rouge), propagation précoce (orangé) et tardive (jaune) de la crise ouverte, comme dans la vue 3D"><input type="checkbox" class="sons"${st.showOnset !== false ? ' checked' : ''}> plots de la crise (début, précoce, tardive)</label></div>` : ''}
           <div class="ipm-sec"><div class="ipm-h"><label class="chip"><input type="checkbox" class="sel"${st.showElec !== false ? ' checked' : ''}> Électrodes</label><span class="muted small">réelles, détectées, prévues</span></div>
             ${exs.length > 1 ? `<div class="row">${exs.map(e => `<label class="chip"><input type="checkbox" data-ex="${e.id}"${sel.size ? (sel.has(e.id) ? ' checked' : '') : (W.ex === e ? ' checked' : '')}> ${esc(e.label)}${e.start ? ' · ' + fmtDate(e.start) : ''}</label>`).join('')}</div>` : exs.length ? `<div class="muted small">${esc(exs[0].label)}</div>` : '<div class="muted small">aucune électrode dans le dossier</div>'}
             <div class="row"><span>opacité</span><input type="range" class="eop" min="10" max="100" step="5" value="${Math.round((st.elecAlpha != null ? st.elecAlpha : 1) * 100)}"></div></div>
-          <div class="ipm-sec"><div class="ipm-h"><label class="chip"><input type="checkbox" class="sroi"${st.showRois !== false ? ' checked' : ''}> ROI annotées (${(d.rois || []).length})</label><button class="mini-btn" data-a="rois">gérer…</button></div></div>
+          <div class="ipm-sec"><div class="ipm-h"><label class="chip" title="ROI annotées et volumes, dans les coupes et la vue 3D"><input type="checkbox" class="sroi"${st.showRois !== false ? ' checked' : ''}> ROI et volumes</label><span class="muted small">${(d.rois || []).length} ROI annotée${(d.rois || []).length > 1 ? 's' : ''}${S.volumes ? ' · ' + S.volumes(d).length + ' volume' + (S.volumes(d).length > 1 ? 's' : '') : ''}</span><span class="spacer"></span><button class="mini-btn" data-a="rois">gérer…</button></div>${this.extraVolumesHtml ? this.extraVolumesHtml(st) : ''}</div>
           <div class="ipm-sec"><label class="chip" title="volume théorique d'une thermocoagulation standard (ellipsoïde entre les deux plots), dans la couleur de son étape"><input type="checkbox" class="stc"${st.showTc ? ' checked' : ''}> volumes de thermocoagulation</label></div>`;
         const lb = panel.querySelector('.ip-lab'); if (lb) lb.onchange = e => { st.labels = e.target.value; this.updateImagingLayers(); this.renderImagingBar(); };
         panel.querySelector('.lop').oninput = e => { st.labOpacity = +e.target.value / 100; S3.updateLayer('lab', { opacity: st.labOpacity }); this.syncSlices3d(); };
@@ -353,7 +361,7 @@
         panel.querySelector('.sel').onchange = e => { st.showElec = e.target.checked; if (st.elec) this.electrodeCheckMarkers(); else if (this.sliceMarkers) this.sliceMarkers(); this.renderImagingBar(); };
         panel.querySelectorAll('[data-ex]').forEach(cb => cb.onchange = () => { const s2 = new Set(panel.querySelectorAll('[data-ex]:checked').length ? [...panel.querySelectorAll('[data-ex]:checked')].map(x => x.dataset.ex) : []); st.elecExs = [...s2]; if (st.elec) this.electrodeCheckMarkers(); else if (this.sliceMarkers) this.sliceMarkers(); });
         panel.querySelector('.eop').oninput = e => this.setElecAlpha(+e.target.value / 100);
-        panel.querySelector('.sroi').onchange = e => { st.showRois = e.target.checked; this.sliceRois(); this.renderImagingBar(); };
+        panel.querySelector('.sroi').onchange = e => { st.showRois = e.target.checked; this.sliceRois(); this.updateImagingLayers(); this.renderImagingBar(); };
         panel.querySelector('[data-a=rois]').onclick = () => { this.closeMenu(); this.roiMenu(anchor); };
         if (this.extraLayersBind) this.extraLayersBind(panel, st);
         const so = panel.querySelector('.sons'); if (so) so.onchange = e => { st.showOnset = e.target.checked; if (this.sliceMarkers) this.sliceMarkers(); this.renderImagingBar(); };
@@ -363,6 +371,16 @@
     },
     // ---------------------------------------------------------------- redressement AC-PC (v5.1)
     /** axes du repère AC-PC défini sur l'IRM de référence (null : pas de redressement, ou désactivé dans cette vue) */
+    /** origine de l'image (monde des coupes) : milieu du segment AC-PC — repères posés à la main (redressement AC-PC), sinon
+     *  milieu AC-PC du gabarit MNI 2009b ramené chez le patient par le recalage vers le gabarit ; dans la vue du gabarit, le
+     *  point MNI lui-même ; null à défaut (centre du volume) */
+    slvHome(space) {
+      const d = this.dossier, ref = d && S.refImaging(d), mid = [0, -13, -3];   // AC ≈ (0, 2, −4), PC ≈ (0, −28, −2) en MNI 2009b
+      if (space === 'tpl') return mid.slice();
+      if (ref && ref.acpc && Array.isArray(ref.acpc.ac) && Array.isArray(ref.acpc.pc)) return [0, 1, 2].map(k => (ref.acpc.ac[k] + ref.acpc.pc[k]) / 2);
+      const T = d && d.anatomy && d.anatomy.toTemplate; if (T && T.length === 16) { const q = M4.apply(M4.inv(M4.from(T)), mid[0], mid[1], mid[2]); if (q.every(isFinite)) return q; }
+      return null;
+    },
     acpcAxes() { const d = this.dossier, ref = d && S.refImaging(d), st = this.ui.slv; return ref && ref.acpc && ref.acpc.ex && !(st && st.align === false) ? ref.acpc : null; },
     /** repère à partir de AC, PC et d'un point haut de la scissure interhémisphérique : y = PC → AC, x = normale au plan
      *  médian (vers la droite), z = x × y (vers le haut) */
@@ -633,6 +651,7 @@
     const V3 = this.viewer, A = this.patientAnat, d = this.dossier; if (!V3 || !V3.setRois) return;
     const st = this.slvState(); if (!A || !d || st.showRois === false) { V3.setRois([]); return; }
     V3.setRois((d.rois || []).filter(r => r.visible !== false).map(r => ({ kind: r.kind, p: this.worldToView(r.p), r: r.r, color: r.color, label: r.label })).filter(r => r.p));
+    if (this.viewerVolumes) this.viewerVolumes();   // v3.6.0 : volumes affichés, rangés avec les ROI
   };
   Object.assign(SV.app, M);
   // ROI de la vue 3D refaites avec les électrodes (ouverture d'un contexte, changement d'anatomie)

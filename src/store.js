@@ -492,6 +492,7 @@
     migrateClin(d.patient);
     for (const x of d.exams || []) { x.imagingIds = x.imagingIds || []; x.attachments = x.attachments || []; if (x.kind === 'eeg') x.kind = 'veeg'; x.loc = (Array.isArray(x.loc) ? x.loc : []).filter(k => V.systems[k]); }   // l'EEG de scalp est un vidéo-EEG
     d.rois = d.rois || [];
+    for (const im of d.imaging || []) normalizeRegs(im);   // v3.6.0 : versions de recalage
     d.sliceViews = d.sliceViews && typeof d.sliceViews === 'object' ? d.sliceViews : {};
     for (const k of Object.keys(d.sliceViews)) { const v = d.sliceViews[k]; if (!v || typeof v !== 'object') { delete d.sliceViews[k]; continue; } delete v.elec; delete v.elecK; delete v.pair; }   // réglages d'affichage seulement
     for (const ex of d.explorations) { for (const k of ['electrodes', 'stims', 'thermo', 'quant']) ex[k] = ex[k] || []; (ex.recordings || []).forEach(bindRec); ex.eeg = ex.eeg || {}; if (ex.eeg.map) for (const k of EEG_MAP_KEYS) ex.eeg.map[k] = ex.eeg.map[k] || {}; ex.context = ex.kind === 'other' ? ex.context || '' : ''; if (ex.kind === 'seeg') { ex.implant = Object.assign({ adopted: null, by: '', showReal: true, showPlan: false, compare: null }, ex.implant || {}); ex.inter = normalizeInter(ex.inter); ex.elecNotes = ex.elecNotes || {}; ex.report = ex.report || {}; ex.recordings = Array.isArray(ex.recordings) ? ex.recordings : []; } }
@@ -585,7 +586,7 @@
   function addImaging(d, o) { const im = Object.assign({ id: uid('I'), modality: 'T1', timepoint: 'preop', date: '', label: '', file: '', bytes: 0, dims: null, pixdim: null, ref: false, coreg: null, notes: '', added: now() }, o || {}); d.imaging.push(im); log(d, 'add', 'imaging', im.id, (V.modality[im.modality] || im.modality) + ' ' + (im.date || '')); return im; }
   function addLesion(d, o) { const l = Object.assign({ id: uid('L'), label: '', type: 'other', side: '', regions: [], source: 'manual', confidence: 'medium', imagingId: null, notes: '' }, o || {}); d.lesions.push(l); log(d, 'add', 'lesion', l.id, l.label || V.lesionType[l.type]); return l; }
   function addMeeting(d, o) { const m = Object.assign({ id: uid('M'), date: today(), kind: 'post_phase1', explorationId: null, participants: '', summary: '', concordance: { cells: {}, notes: '', columns: null }, hypothesisIds: [], decisionIds: [], galleryIds: [], conclusion: '', status: 'draft', created: now() }, o || {}); d.meetings.push(m); log(d, 'add', 'meeting', m.id, V.meeting[m.kind] + ' ' + m.date); return m; }
-  function addProcedure(d, o) { const p = Object.assign({ id: uid('R'), type: 'resection', template: '', date: today(), side: '', target: '', regions: [], extent: {}, histology: '', histologyCodes: [], resection: newResection(), complications: '', notes: '', decisionId: null }, o || {}); d.procedures.push(p); log(d, 'add', 'procedure', p.id, V.procedure[p.type]); return p; }
+  function addProcedure(d, o) { const p = Object.assign({ id: uid('R'), type: 'resection', template: '', date: today(), side: '', target: '', regions: [], extent: {}, histology: '', histologyCodes: [], resection: newResection(), complications: '', notes: '', decisionId: null, volumeId: null }, o || {}); d.procedures.push(p); log(d, 'add', 'procedure', p.id, V.procedure[p.type]); return p; }
   function addOutcome(d, o) { const x = Object.assign({ id: uid('O'), date: today(), months: '', monthsManual: false, procedureId: null, engel: '', ilae: '', aeds: '', notes: '' }, o || {}); d.outcomes.push(x); log(d, 'add', 'outcome', x.id, 'Engel ' + (x.engel || '?')); return x; }
   function addExam(d, o) { const x = Object.assign({ id: uid('X'), kind: 'veeg', date: today(), title: '', text: '', conclusion: '', side: '', loc: [], domains: {}, explorationId: null, imagingIds: [], attachments: [], added: now() }, o || {}); (d.exams = d.exams || []).push(x); log(d, 'add', 'exam', x.id, (V.exam[x.kind] || x.kind) + ' ' + (x.date || '')); return x; }
   /** capture d'écran d'un tracé (galerie) : fichier rangé dans gallery/<id>.<ext> */
@@ -623,7 +624,7 @@
     return [...by.values()].map(v => v.sort((a, b) => a.version - b.version)).sort((a, b) => String(a[0].created).localeCompare(String(b[0].created)));
   }
   const latestHypotheses = d => hypothesisLineages(d).map(v => v[v.length - 1]);
-  function addDecision(d, o) { const x = Object.assign({ id: uid('D'), meetingId: null, type: 'seeg', text: '', hypothesisIds: [], targets: [], status: 'proposed', date: today(), createdExplorationId: null, procedureId: null }, o || {}); d.decisions.push(x); const m = x.meetingId && byId(d.meetings, x.meetingId); if (m && !m.decisionIds.includes(x.id)) m.decisionIds.push(x.id); log(d, 'add', 'decision', x.id, V.decision[x.type]); return x; }
+  function addDecision(d, o) { const x = Object.assign({ id: uid('D'), meetingId: null, type: 'seeg', text: '', hypothesisIds: [], targets: [], status: 'proposed', date: today(), createdExplorationId: null, procedureId: null, volumeId: null }, o || {}); d.decisions.push(x); const m = x.meetingId && byId(d.meetings, x.meetingId); if (m && !m.decisionIds.includes(x.id)) m.decisionIds.push(x.id); log(d, 'add', 'decision', x.id, V.decision[x.type]); return x; }
 
   // ---------------------------------------------------------------- résultats (v1.1.0, provenance.js)
   /** range un résultat (append-only) : le précédent « même calcul » (méthode, tracé, crise, emplacement) passe « superseded » */
@@ -1179,6 +1180,8 @@
     for (const k of DEV_KEYS) if (!(P.dev[k] in (k === 'id' ? Object.assign({ '': 1, no: 1 }, V.idSeverity) : V.devValue))) P.dev[k] = '';
     d.pathway = Object.assign(newPathway(), d.pathway && typeof d.pathway === 'object' ? d.pathway : {}); if (!(d.pathway.status in V.pathwayStatus)) d.pathway.status = '';
     if (d.pathway.status !== 'declined' || !(d.pathway.reason in V.declineReason)) d.pathway.reason = '';
+    // v3.6.0 : volume de résection dessiné (image dérivée masque) dont l'intervention tire ses régions
+    for (const x of (d.procedures || []).concat(d.decisions || [])) x.volumeId = typeof x.volumeId === 'string' && x.volumeId ? x.volumeId : null;
     for (const p of d.procedures || []) {
       p.histologyCodes = Array.isArray(p.histologyCodes) ? [...new Set(p.histologyCodes.filter(k => HISTO.has(k)))] : [];
       p.resection = Object.assign(newResection(), p.resection && typeof p.resection === 'object' ? p.resection : {});
@@ -1240,6 +1243,110 @@
     const R = spec && spec.real; if (!R || !R.contacts) return null; if (!R.regions || R.regions.length !== R.contacts.length) return 'missing';
     return d.anatomy && d.anatomy.date && R.regionsMeta && R.regionsMeta.anatomyDate && R.regionsMeta.anatomyDate !== d.anatomy.date ? 'stale' : 'ok';
   }
+
+  // ================================================================ v3.6.0 — résultats lourds gardés : versions, validation
+  /* Un calcul lourd (recalage, MNI, cavité, volume) est fait une fois et gardé : versions conservées, une version « active »
+   * (celle qu'utilisent coupes, cavité, TEP corrigée…), changement de version sans recalcul, suppression d'une version seule
+   * (corbeille), état « validé ».
+   *   - recalage d'une image : im.regs = versions rigides (« rapide ») [{ id, T, refId, method, date, quality, …, validated }],
+   *     im.coreg = la version rigide en service (compatibilité : tout le code lit im.coreg) ; les recalages fins elastix sont
+   *     des images dérivées (derived.kind 'finereg', rééchantillonnées sur la référence) ; im.regActive = 'r:<id>' | 'd:<id>' ;
+   *   - changer de référence garde les recalages : im.coreg reprend la version faite sur la nouvelle référence, s'il y en a une ;
+   *   - volumes (cavité, ROI, résection prévue, masque d'exclusion) : images dérivées masques (derived.mask), sur la grille de
+   *     la référence (ou de l'image source), dans derivatives/ ; derived.kind = VOLUME_KINDS. */
+  const VOLUME_KINDS = { cavity: 'cavité de résection', roi: 'région d’intérêt', resection: 'résection prévue', exclude: 'masque d’exclusion' };
+  function normalizeRegs(im) {
+    if (!im || im.derived) return im;
+    if (!Array.isArray(im.regs)) im.regs = [];
+    if (im.coreg && im.coreg.T) {
+      if (!im.coreg.id) im.coreg.id = uid('G');
+      const k = im.regs.findIndex(r => r.id === im.coreg.id); if (k < 0) im.regs.push(im.coreg); else if (im.regs[k] !== im.coreg) im.regs[k] = im.coreg;
+    }
+    if (im.regActive && !/^[rd]:/.test(im.regActive)) delete im.regActive;
+    if (!im.regActive && im.coreg && im.coreg.id) im.regActive = 'r:' + im.coreg.id;
+    return im;
+  }
+  /** nouvelle version rigide (ou par repères) : gardée avec les précédentes, devient la version en service */
+  function addRegVersion(d, im, coreg) {
+    normalizeRegs(im); const g = Object.assign({ id: uid('G'), date: now(), validated: false }, coreg); if (!g.id) g.id = uid('G');
+    im.regs.push(g); im.coreg = g; im.regActive = 'r:' + g.id; return g;
+  }
+  const fineOf = (d, im) => (d.imaging || []).filter(x => x.derived && x.derived.kind === 'finereg' && x.derived.from === im.id);
+  /** versions de recalage d'une image : rigides sur la référence actuelle d'abord, puis fins ; { key, kind, label, obj, active, validated, ref } */
+  function regVersions(d, im) {
+    if (!im || im.derived) return []; normalizeRegs(im); const ref = refImaging(d), act = activeRegKey(d, im), out = [];
+    const rig = im.regs.filter(r => r && r.T).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    for (const r of rig) out.push({ key: 'r:' + r.id, kind: 'rigid', label: r.manual ? 'recalée (repères)' : 'recalée (rapide)', obj: r, validated: !!r.validated, ref: !ref || !r.refId || r.refId === ref.id, active: act === 'r:' + r.id, date: r.date || '' });
+    for (const x of fineOf(d, im)) out.push({ key: 'd:' + x.id, kind: 'fine', label: 'recalée (précise)', obj: x, validated: !!x.derived.validated, ref: true, active: act === 'd:' + x.id, date: x.derived.date || '' });
+    return out;
+  }
+  /** clé de la version en service : celle choisie si elle existe encore, sinon la rigide en service */
+  function activeRegKey(d, im) {
+    if (!im || im.derived) return null; const k = im.regActive;
+    if (k && k.startsWith('d:') && (d.imaging || []).some(x => x.id === k.slice(2))) return k;
+    if (k && k.startsWith('r:') && (im.regs || []).some(r => r.id === k.slice(2) && r.T)) return k;
+    if (im.coreg && im.coreg.id) return 'r:' + im.coreg.id;
+    // plus de rigide (la rapide retirée après un recalage fin) : la version précise la plus récente, validée de préférence
+    const F = fineOf(d, im).slice().sort((a, b) => (!!b.derived.validated - !!a.derived.validated) || String(b.derived.date || '').localeCompare(String(a.derived.date || '')));
+    return F.length ? 'd:' + F[0].id : null;
+  }
+  /** image recalée sur la référence (rigide en service, ou version précise) ; la référence l'est d'office */
+  function isRegistered(d, im) { if (!im) return false; if (im === refImaging(d) || (im.coreg && im.coreg.T)) return true; const k = activeRegKey(d, im); return !!(k && k.startsWith('d:')); }
+  /** image à utiliser en aval (coupes, cavité, TEP corrigée, export) : la recalée fine si elle est en service, sinon l'image */
+  function activeRegImage(d, im) { const k = activeRegKey(d, im); return k && k.startsWith('d:') ? byId(d.imaging, k.slice(2)) || im : im; }
+  function setRegActive(d, im, key) {
+    const v = regVersions(d, im).find(x => x.key === key); if (!v) return false;
+    im.regActive = key; if (v.kind === 'rigid') im.coreg = v.obj;
+    log(d, 'edit', 'imaging', im.id, 'recalage en service : ' + v.label); return true;
+  }
+  /** retire une version (corbeille) ; la version en service passe à la plus récente qui reste */
+  function dropRegVersion(d, im, key) {
+    const v = regVersions(d, im).find(x => x.key === key); if (!v) return false;
+    if (v.kind === 'fine') remove(d, 'imaging', v.obj.id);
+    else { discard(d, { kind: 'recalage', label: (im.label || im.modality) + ' · ' + v.label, list: 'imaging', id: im.id, field: 'regs', item: v.obj }); if (im.coreg === v.obj) { const ref = refImaging(d), rest = (im.regs || []).filter(r => r.T && (!ref || !r.refId || r.refId === ref.id)); im.coreg = rest.length ? rest[rest.length - 1] : null; } }
+    if (im.regActive === key) { delete im.regActive; normalizeRegs(im); }
+    return true;
+  }
+  /** état « validé » d'un résultat lourd (version de recalage, volume, MNI) : { validated, validatedAt, validatedBy } */
+  function setValidated(o, v, by) { if (!o) return o; o.validated = !!v; if (v) { o.validatedAt = now(); o.validatedBy = by || ''; } else { delete o.validatedAt; delete o.validatedBy; } return o; }
+  function validateReg(d, im, key, v, by) { const x = regVersions(d, im).find(y => y.key === key); if (!x) return false; setValidated(x.kind === 'fine' ? x.obj.derived : x.obj, v, by); log(d, 'edit', 'imaging', im.id, `${x.label} ${v ? 'validée' : 'non validée'}`); return true; }
+  /** nouvelle image de référence : les recalages des autres images sont gardés ; im.coreg reprend la dernière version faite sur
+   *  la nouvelle référence (ou rien) */
+  function setReference(d, im) {
+    for (const x of d.imaging) x.ref = false; im.ref = true;
+    for (const x of d.imaging) { if (x === im || x.derived) continue; normalizeRegs(x); const R = (x.regs || []).filter(r => r.T && r.refId === im.id); x.coreg = R.length ? R[R.length - 1] : null; x.regActive = x.coreg ? 'r:' + x.coreg.id : undefined; if (!x.regActive) delete x.regActive; }
+    log(d, 'edit', 'imaging', im.id, 'image de référence');
+  }
+  const isVolume = im => !!(im && im.derived && (im.derived.mask || im.derived.kind === 'cavity'));
+  const volumes = (d, kind) => (d.imaging || []).filter(im => isVolume(im) && (!kind || im.derived.kind === kind));
+  /** volume (masque binaire) rangé comme image dérivée : o = { kind, label, file, from, refId, grid, method, ml, color, side, prior, … } */
+  function addVolume(d, o) {
+    o = o || {}; const kind = VOLUME_KINDS[o.kind] ? o.kind : 'roi';
+    const D0 = Object.assign({ kind, mask: true, short: o.short || ({ cavity: 'Cavité', roi: 'ROI', resection: 'Résection', exclude: 'Exclusion' })[kind], from: o.from || null, refId: o.refId || null, method: o.method || '', ml: o.ml != null ? +o.ml : null, color: o.color || VOLUME_COLORS[kind], side: o.side || '', prior: o.prior || null, validated: false, date: now(), cmap: 'red', win: [0, 1] }, o.derived || {});
+    if (D0.opacity == null) D0.opacity = o.opacity != null ? Math.max(0.1, Math.min(1, +o.opacity || 0.55)) : 0.55;
+    const im = addImaging(d, { modality: 'other', timepoint: o.timepoint || 'preop', date: o.date || today(), label: o.label || VOLUME_KINDS[kind], file: o.file || '', bytes: o.bytes || 0, dims: o.dims || null, pixdim: o.pixdim || null, derived: D0 });
+    return im;
+  }
+  /** régions VEP touchées par un volume (résection dessinée) : total[l] = voxels de la région, inside[l] = voxels dans le
+   *  volume ; o = { voxMl (0,001 ml : voxels de 1 mm), full (0,5), part (0,1), minMl (1) }. Une région est retenue si au
+   *  moins `part` d'elle est dans le volume ou au moins minMl ml ; étendue 1 (emportée) au-delà de `full`, sinon 0,5 (en
+   *  partie) — même codage que les gabarits (extent : région → 0,5, absente = 1). Retourne { regions, extent, rows }. */
+  function regionsFromOverlap(total, inside, o) {
+    o = o || {}; const vm = o.voxMl || 0.001, full = o.full == null ? 0.5 : o.full, part = o.part == null ? 0.1 : o.part, minMl = o.minMl == null ? 1 : o.minMl, rows = [];
+    for (const k of Object.keys(inside || {})) { const l = +k, nIn = +inside[k] || 0, nT = +(total || {})[k] || 0; if (!(l >= 1 && l <= 162) || !nIn || !nT) continue; const f = Math.min(1, nIn / nT), mlIn = nIn * vm; if (f < part && mlIn < minMl) continue; rows.push({ region: l, frac: +f.toFixed(3), ml: +mlIn.toFixed(2), extent: f >= full ? 1 : 0.5 }); }
+    rows.sort((a, b) => b.ml - a.ml); const extent = {}; for (const r of rows) if (r.extent !== 1) extent[r.region] = 0.5;
+    return { regions: rows.map(r => r.region), extent, rows };
+  }
+  /** couleur et opacité d'un volume (coupes et vue 3D) ; valeurs par défaut pour les volumes d'avant (v3.6.0) */
+  const VOLUME_COLORS = { cavity: '#ffffff', roi: '#ff5ad1', resection: '#ff8a3d', exclude: '#7f8c9a' };
+  const volumeStyle = im => { const D = (im && im.derived) || {}, c = /^#[0-9a-f]{6}$/i.test(D.color || '') ? D.color : VOLUME_COLORS[D.kind] || '#ff5ad1'; return { color: c, opacity: D.opacity != null && isFinite(D.opacity) ? Math.max(0.1, Math.min(1, +D.opacity)) : 0.55 }; };
+  /** change la couleur (#rrggbb) et / ou l'opacité (0,1–1) d'un volume ; valeurs invalides ignorées */
+  function setVolumeStyle(im, o) {
+    if (!im || !im.derived || !o) return volumeStyle(im);
+    if (o.color != null && /^#[0-9a-f]{6}$/i.test(String(o.color))) im.derived.color = String(o.color).toLowerCase();
+    if (o.opacity != null && isFinite(o.opacity)) im.derived.opacity = Math.round(Math.max(0.1, Math.min(1, +o.opacity)) * 100) / 100;
+    return volumeStyle(im);
+  }
   /** coordonnées MNI (gabarit MNI 2009b depuis la v3.0.0) d'un point du T1 du patient : transformation non linéaire si elle a
    *  été calculée et retenue, sinon affine */
   function toMNI(d, p) {
@@ -1253,6 +1360,6 @@
   /** coordonnées MNI de qualité recherche (recalage fin) ? */
   const mniGrade = d => mniMethod(d) === 'elastix' ? 'research' : (d && d.anatomy && d.anatomy.toTemplate ? 'approx' : null);
 
-  SV.Store = { lastSurgery, seizureQuantIds, INTER_FREQ, INTER_VIG, normalizeInter, addInterGroup, toggleInterContact, interMarks, contactRanges, interSummary, TEMPLATE_SPACE, MNI305_TO_MNI152, migrateTemplate, nearestAgeTemplate, networkRank, EEG_SYS, eegMapSystems, examLocSuggest, anonymizer, eiSetSeizures, newDev, newPathway, newResection, normalizeResearch, histologyLabel, histologyGroup, histologyText, devText, pathwaySuggest, setPathway, resectionExploration, contactName, resectedContacts, setResected, toggleResected, stampContactRegions, contactRegion, contactRegionStatus, toMNI, mniMethod, mniGrade, onsetText, onsetYears, ONSET_UNIT, renumberSeizures, SCHEMA, V, uid, now, today, clone, newDossier, normalize, newClin, migrateClin, syncPatient, etiologyText, fmtPartial, ageAt, addRoi, byId, addExploration, addSeizure, addImaging, addLesion, addMeeting, addProcedure, addOutcome, addExam, addGalleryItem, galleryModOf, addAed, outcomeProcedure, outcomeMonthsAuto, outcomeMonths, addHypothesis, hypothesisLineages, latestHypotheses, addDecision, remove, discard, restoreTrash, purgeTrash, filesIn, filesUsed, cmpVersion, polarityNote, newIdentity, cleanSite, makeSubject, subjectLabel, displayName, parseName, anonymize, syncBirth, addStaffNote, notesFor, clockAbs, clockT, isoDiff, isoAdd, stampMarks, rebaseMarks, stampAll, addSyncLink, syncOf, videoAbs, videoT, fitSync, videoStartFromName, videosAt, addResult, resultById, resultLineage, implantations, implantLabel, implantState, adoptRealImplant,
+  SV.Store = { isRegistered, VOLUME_KINDS, VOLUME_COLORS, volumeStyle, setVolumeStyle, regionsFromOverlap, normalizeRegs, addRegVersion, regVersions, activeRegKey, activeRegImage, setRegActive, dropRegVersion, setValidated, validateReg, setReference, isVolume, volumes, addVolume, lastSurgery, seizureQuantIds, INTER_FREQ, INTER_VIG, normalizeInter, addInterGroup, toggleInterContact, interMarks, contactRanges, interSummary, TEMPLATE_SPACE, MNI305_TO_MNI152, migrateTemplate, nearestAgeTemplate, networkRank, EEG_SYS, eegMapSystems, examLocSuggest, anonymizer, eiSetSeizures, newDev, newPathway, newResection, normalizeResearch, histologyLabel, histologyGroup, histologyText, devText, pathwaySuggest, setPathway, resectionExploration, contactName, resectedContacts, setResected, toggleResected, stampContactRegions, contactRegion, contactRegionStatus, toMNI, mniMethod, mniGrade, onsetText, onsetYears, ONSET_UNIT, renumberSeizures, SCHEMA, V, uid, now, today, clone, newDossier, normalize, newClin, migrateClin, syncPatient, etiologyText, fmtPartial, ageAt, addRoi, byId, addExploration, addSeizure, addImaging, addLesion, addMeeting, addProcedure, addOutcome, addExam, addGalleryItem, galleryModOf, addAed, outcomeProcedure, outcomeMonthsAuto, outcomeMonths, addHypothesis, hypothesisLineages, latestHypotheses, addDecision, remove, discard, restoreTrash, purgeTrash, filesIn, filesUsed, cmpVersion, polarityNote, newIdentity, cleanSite, makeSubject, subjectLabel, displayName, parseName, anonymize, syncBirth, addStaffNote, notesFor, clockAbs, clockT, isoDiff, isoAdd, stampMarks, rebaseMarks, stampAll, addSyncLink, syncOf, videoAbs, videoT, fitSync, videoStartFromName, videosAt, addResult, resultById, resultLineage, implantations, implantLabel, implantState, adoptRealImplant,
     projectLocked, ensureProject, projectsOf, switchProject, addProject, renameProject, removeProject, projectElectrodes, revertToPlan, THERMO_ORDER, THERMO_COL, thermoStatusOf, importImplantation, compareImplantations, explorationsSorted, secretsOf, scrub, bindRec, bindRecs, recSetSeizure, recDropSeizure, REC_F, reportedSeizures, reportedAll, explorationOverview, annotatedSeizures, recordingOverlaps, copySemiology, EEG_MAP_KEYS, seizureDays, moveSeizure, migrate3, REPORTED, reportedEx, seizuresOfExploration, allSeizures, contextOf, lesionRegions, refImaging, deriveIlae, ilaeText, stage, summary, log, resolveCtx, toWorkspace, fromWorkspace, migrateCase, bundlePolicy, user: '' };
 });

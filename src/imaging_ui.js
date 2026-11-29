@@ -11,6 +11,11 @@
   'use strict';
   const $ = id => document.getElementById(id), S = SV.Store, L = SV.Library, V = S.V;
   const esc = SV.U.esc;
+  // v3.6.0 — onglets de la colonne des post-traitements : [clé, libellé, info-bulle]
+  const IM_TABS = [['anat', 'Anatomie · MNI', 'anatomie du patient (segmentation, parcellation VEP, surfaces) et recalage vers le gabarit MNI, avec son contrôle'],
+    ['calc', 'Calculs', 'calculs sur les images recalées : correction de l’effet de volume partiel, carte d’asymétrie'],
+    ['vols', 'Volumes', 'volumes gardés : cavités, ROI, résections prévues, masques d’exclusion ; pinceau 3D'],
+    ['elec', 'Électrodes', 'électrodes SEEG localisées sur le scanner']];
   const opts = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${esc(k)}"${String(v) === k ? ' selected' : ''}>${esc(l)}</option>`).join('');
   const fmtDate = s => { if (!s) return ''; const d = new Date(String(s).length <= 10 ? s + 'T12:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString(SV.LOC); };
 
@@ -126,6 +131,8 @@
       const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.ref ? 1 : 0) - (a.ref ? 1 : 0);
       return CATS.map(([key, mods, label]) => ({ key, label, items: list.filter(im => mods.includes(im.modality) || (key === 'other' && !CATS.some(c => c[1].includes(im.modality)))).sort(byDate) })).filter(c => c.items.length);
     },
+    /** v3.6.0 — onglets des post-traitements, ouverts sur un onglet donné (ex. « vols » après un volume enregistré) */
+    imTabGo(t) { this.ui.imTab = t; const b = document.querySelector(`#scr-imaging [data-imtab="${t}"]`); if (b) b.click(); },
     async renderImaging() {
       const d = this.dossier, box = $('scr-imaging'); if (!d) return;
       if (this.ui.adj && this.adjustCoregEnd) this.adjustCoregEnd(true); if (this.ui.lmk && this.coregLandmarksEnd) this.coregLandmarksEnd(true);
@@ -139,13 +146,20 @@
           <div class="im-col im-left"><div class="card im-images"><div class="card-h">Images <span class="muted small">par catégorie, la plus récente en haut</span></div><div id="imList"></div></div></div>
           <div class="im-col main"><div class="card im-view" id="imPanel"></div></div>
           <div class="im-col im-right"><button class="im-rtoggle" id="imRightToggle" title="${ui.imRight ? 'replier' : 'déplier'} les post-traitements">${ui.imRight ? '▸' : '◂'}<span>Post-traitements</span></button><div class="im-rbody">
-            <div class="card"><div class="card-h">Anatomie du patient</div><div id="imAnat"></div></div>
-            <div class="card"><div class="card-h">Post-traitement <span class="muted small" style="margin-left:6px">sur les images recalées</span></div><div id="imPost"></div></div>
-            <div class="card"><div class="card-h">Électrodes SEEG</div><div id="imElec"></div></div></div></div>
+            <div class="seg im-tabs" role="tablist">${IM_TABS.map(([k, l, t]) => `<button data-imtab="${k}" class="${(ui.imTab || 'anat') === k ? 'on' : ''}" title="${t}">${l}</button>`).join('')}</div>
+            <div class="card" data-tab="anat"><div class="card-h">Anatomie du patient</div><div id="imAnat"></div></div>
+            <div class="card" data-tab="anat" id="imMniQc"></div>
+            <div class="card" data-tab="calc"><div class="card-h">Calculs sur les images recalées</div><div id="imPost"></div></div>
+            <div class="card" data-tab="vols" id="imVols"></div>
+            <div class="card" data-tab="elec"><div class="card-h">Électrodes SEEG</div><div id="imElec"></div></div></div></div>
         </div></div>`;
       $('imAdd').onclick = e => this.imagePickMenu(e.currentTarget, files => this.importFiles(files));
       $('imAll').onclick = () => this.processAll();
       $('imRightToggle').onclick = () => { ui.imRight = !ui.imRight; localStorage.setItem('sv_im_right', ui.imRight ? '1' : '0'); this.renderImaging(); };
+      // v3.6.0 — post-traitements rangés en onglets (une seule famille visible) : anatomie et MNI, calculs, volumes, électrodes
+      const tabShow = () => { const t = ui.imTab || 'anat'; box.querySelectorAll('.im-rbody [data-tab]').forEach(c => { c.hidden = c.dataset.tab !== t; }); box.querySelectorAll('[data-imtab]').forEach(b => b.classList.toggle('on', b.dataset.imtab === t)); };
+      box.querySelectorAll('[data-imtab]').forEach(b => b.onclick = () => { ui.imTab = b.dataset.imtab; tabShow(); });
+      tabShow();
       const lb = $('imList');
       // v5.1 : chaque image repliable (titre : modalité, moment, date, référence / état du recalage) ; l'alerte « à vérifier »
       // se lève d'un clic une fois la superposition vérifiée
@@ -153,14 +167,15 @@
       const repId = m => { const r = (d.imagingRep || {})[m]; if (r && S.byId(d.imaging, r)) return r; const c = d.imaging.filter(x => x.modality === m && !x.derived && (x.ref || (x.coreg && x.coreg.T))).sort((a, b) => (b.ref ? 1 : 0) - (a.ref ? 1 : 0) || String(b.date).localeCompare(String(a.date)))[0]; return c ? c.id : null; };
       const item = im => {
         const warn = im.coreg && im.coreg.T && im.coreg.warnings && im.coreg.warnings.length && !im.coreg.checked, open = !!ui.imOpen[im.id];
-        const st = im.ref ? '<span class="badge ok">référence</span>' : im.coreg && im.coreg.T ? `<span class="badge${warn ? ' warn' : ''}"${warn ? ' data-a="chk"' : ''} title="${esc(im.coreg.text || '')}${warn ? ' — clic : superposition vérifiée, retirer l’alerte' : ''}">${warn ? 'recalage à vérifier ✓?' : im.coreg.checked && im.coreg.warnings && im.coreg.warnings.length ? 'recalée · vérifiée' : im.coreg.manual ? 'recalée · ajustée' : 'recalée'}</span>` : '<span class="badge">à recaler</span>';
+        const fineOn = !im.ref && !im.derived && !(im.coreg && im.coreg.T) && S.isRegistered(this.dossier, im);   // v3.6.0 : recalée par sa seule version précise
+        const st = im.ref ? '<span class="badge ok">référence</span>' : fineOn ? `<span class="badge" title="version précise (elastix) en service">recalée (précise)</span>` : im.coreg && im.coreg.T ? `<span class="badge${warn ? ' warn' : ''}"${warn ? ' data-a="chk"' : ''} title="${esc(im.coreg.text || '')}${warn ? ' — clic : superposition vérifiée, retirer l’alerte' : ''}">${warn ? 'recalage à vérifier ✓?' : im.coreg.checked && im.coreg.warnings && im.coreg.warnings.length ? 'recalée · vérifiée' : im.coreg.manual ? 'recalée · ajustée' : 'recalée'}</span>` : '<span class="badge">à recaler</span>';
         const ym = im.date ? String(im.date).slice(5, 7) + '/' + String(im.date).slice(0, 4) : '';
         return `<div class="im-item${this.ui.imSel === im.id ? ' sel' : ''}${open ? ' open' : ''}" data-id="${im.id}"><div class="im-h"><button class="im-fold" data-a="fold" title="${open ? 'replier' : 'déplier'}">${open ? '▾' : '▸'}</button><b>${esc(V.modality[im.modality] || im.modality)}</b><span class="muted">${esc(V.timepoint[im.timepoint] || '')}${ym ? ' · ' + ym : ''}</span>${st}<span class="spacer"></span><button class="mini-btn" data-a="view">voir</button></div>${open ? `
           <div class="im-f"><select data-f="modality">${opts(V.modality, im.modality)}</select><select data-f="timepoint">${opts(V.timepoint, im.timepoint)}</select><input type="date" data-f="date" value="${esc(im.date)}"><label class="chip" title="image de référence (T1 pré-opératoire) : toutes les autres y sont recalées"><input type="radio" name="imref" data-ref${im.ref ? ' checked' : ''}> réf.</label>${['T1', 'FLAIR', 'PET', 'T1c'].includes(im.modality) && !im.derived ? `<label class="chip" title="examen affiché par les boutons rapides des coupes (T1, FLAIR, TEP + FLAIR)"><input type="radio" name="imrep-${im.modality}" data-rep${repId(im.modality) === im.id ? ' checked' : ''}> représentatif</label>` : ''}</div>
           <div class="im-m muted">${esc(im.label || '')} · ${(im.dims || []).join('×')} · ${(im.pixdim || []).map(v => (+v).toFixed(2)).join('×')} mm${im.coreg && im.coreg.text ? ' · ' + esc(im.coreg.text) : ''}</div>
-          <div class="btnrow">${im.ref ? `<button class="mini-btn${im.acpc ? ' on' : ''}" data-a="acpc" title="redresser toutes les coupes sur la ligne AC-PC et le plan interhémisphérique (repères posés grossièrement sur cette IRM)">${im.acpc ? 'AC-PC ✓ (modifier)' : 'redresser (AC-PC)…'}</button>` : ''}${!im.ref ? `<button class="mini-btn" data-a="coreg">${im.coreg && im.coreg.T ? 'recaler à nouveau' : 'recaler sur la référence'}</button><button class="mini-btn" data-a="lmk" title="pointer le centre du cerveau (et AC, PC, ligne médiane) sur les deux images pour guider le recalage">repères…</button>` : ''}${im.coreg && im.coreg.T && !im.derived && this.fineAvailable && this.fineAvailable() ? '<button class="mini-btn" data-a="fine" title="recalage fin (elastix : affine puis B-spline à grille large) sur la référence : IRM séparées de plusieurs années (croissance) ; ajoute une image recalée au dossier">recalage fin…</button>' : ''}${im.coreg && im.coreg.T ? '<button class="mini-btn" data-a="nudge" title="ajuster le recalage à la main dans les coupes : déplacer, tourner, mettre à l’échelle (croissance)">ajuster</button>' : ''}<span class="spacer"></span><button class="mini-btn danger" data-a="del">✕</button></div>` : ''}</div>`;
+          <div class="btnrow">${im.ref ? `<button class="mini-btn${im.acpc ? ' on' : ''}" data-a="acpc" title="redresser toutes les coupes sur la ligne AC-PC et le plan interhémisphérique (repères posés grossièrement sur cette IRM)">${im.acpc ? 'AC-PC ✓ (modifier)' : 'redresser (AC-PC)…'}</button>` : ''}${!im.ref ? `<button class="mini-btn${im.coreg && im.coreg.T ? '' : ' primary'}" data-a="regmenu" title="recaler cette image sur la référence : rapide (rigide), précis (elastix), par repères, ou ajuster à la main ; chaque calcul ajoute une version, les précédentes restent">${im.coreg && im.coreg.T ? 'Recaler ▾' : 'Recaler sur la référence ▾'}</button>` : ''}<span class="spacer"></span><button class="mini-btn danger" data-a="del">✕</button></div>` : ''}</div>`;
       };
-      lb.innerHTML = cats.map(c => { const open = ui.imCat[c.key] !== false; return `<details class="im-cat" data-cat="${c.key}"${open ? ' open' : ''}><summary><b>${esc(c.label)}</b><span class="muted">${c.items.length}</span>${c.items.some(x => x.ref) ? '<span class="badge ok">réf.</span>' : ''}${c.items.some(x => !x.ref && !(x.coreg && x.coreg.T)) ? '<span class="badge">à recaler</span>' : ''}</summary>${c.items.map(item).join('')}</details>`; }).join('') || '<div class="hint">Aucune image.</div>';
+      lb.innerHTML = cats.map(c => { const open = ui.imCat[c.key] !== false; return `<details class="im-cat" data-cat="${c.key}"${open ? ' open' : ''}><summary><b>${esc(c.label)}</b><span class="muted">${c.items.length}</span>${c.items.some(x => x.ref) ? '<span class="badge ok">réf.</span>' : ''}${c.items.some(x => !x.ref && !S.isRegistered(this.dossier, x)) ? '<span class="badge">à recaler</span>' : ''}</summary>${c.items.map(item).join('')}</details>`; }).join('') || '<div class="hint">Aucune image.</div>';
       lb.querySelectorAll('details.im-cat').forEach(dt => dt.ontoggle = () => { ui.imCat[dt.dataset.cat] = dt.open; });
       lb.querySelectorAll('.im-item').forEach(it => {
         const im = S.byId(d.imaging, it.dataset.id);
@@ -168,17 +183,20 @@
         const ck = it.querySelector('[data-a=chk]'); if (ck) ck.onclick = e => { e.stopPropagation(); im.coreg.checked = S.now(); this.touch('imaging', im.id, 'recalage vérifié'); this.renderImaging(); };
         it.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { im[el.dataset.f] = el.value; this.touch('imaging', im.id, im.label); this.renderImaging(); });
         const rp = it.querySelector('[data-rep]'); if (rp) rp.onchange = () => { (d.imagingRep = d.imagingRep || {})[im.modality] = im.id; this.touch('imaging', im.id, 'examen représentatif'); if (this.renderImagingBar) this.renderImagingBar(); };
-        const rf = it.querySelector('[data-ref]'); if (rf) rf.onchange = () => { if (im.modality !== 'T1' && !confirm('La référence est habituellement un T1 pré-opératoire 3D. Continuer ?')) { this.renderImaging(); return; } for (const x of d.imaging) x.ref = false; im.ref = true; for (const x of d.imaging) if (x !== im) x.coreg = null; this.touch('imaging', im.id, 'référence'); this.renderImaging(); };
+        const rf = it.querySelector('[data-ref]'); if (rf) rf.onchange = () => { if (im.modality !== 'T1' && !confirm('La référence est habituellement un T1 pré-opératoire 3D. Continuer ?')) { this.renderImaging(); return; } S.setReference(d, im); this.touch('imaging', im.id, 'référence'); this.renderImaging(); };
         it.querySelector('[data-a=view]').onclick = () => {   // « voir » : l'image devient une superposition visible, cible du contraste
           this.ui.imSel = im.id; const st = this.slvState && this.slvState();
           if (st) { if (im.ref || im.id === st.base) st.wlTarget = 'base'; else { this.addOverlay(im.id); st.wlTarget = im.id; } }
           lb.querySelectorAll('.im-item').forEach(x => x.classList.toggle('sel', x.dataset.id === im.id)); this.renderSliceView();
         };
         const ac = it.querySelector('[data-a=acpc]'); if (ac) ac.onclick = () => { this.ui.imSel = im.id; const st = this.slvState && this.slvState(); if (st) { st.base = null; } this.renderSliceView().then(() => this.acpcTool()); };
-        const c = it.querySelector('[data-a=coreg]'); if (c) c.onclick = () => this.coregImage(im);
-        const k = it.querySelector('[data-a=lmk]'); if (k) k.onclick = () => this.coregLandmarks && this.coregLandmarks(im);
-        const n = it.querySelector('[data-a=nudge]'); if (n) n.onclick = () => this.nudgeCoreg(im);
-        const fn = it.querySelector('[data-a=fine]'); if (fn) fn.onclick = () => this.fineCoreg(im);
+        // v3.6.0 — un seul menu pour recaler : chaque méthode ajoute une version (les précédentes restent, choisies dans « Afficher »)
+        const rm = it.querySelector('[data-a=regmenu]'); if (rm) rm.onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(), has = !!(im.coreg && im.coreg.T), fine = !im.derived && this.fineAvailable && this.fineAvailable();
+          this.popupMenu([{ head: 'Recaler sur la référence (nouvelle version)' },
+            { label: 'Rapide : rigide automatique', title: 'information mutuelle, quelques secondes ; masques d’exclusion pris en compte', run: () => this.coregImage(im) },
+            { label: 'Précis : elastix (affine puis B-spline)', title: 'part de la version en service ; IRM séparées de plusieurs années (croissance), post-opératoire ; masques d’exclusion pris en compte', disabled: !has || !fine, run: () => this.fineCoreg(im) },
+            { label: 'Par repères…', title: 'pointer le centre du cerveau (et AC, PC, ligne médiane) sur les deux images pour guider le recalage', run: () => this.coregLandmarks && this.coregLandmarks(im) },
+            { label: 'Ajuster à la main…', title: 'déplacer, tourner, mettre à l’échelle dans les coupes, à partir de la version en service', disabled: !has, run: () => this.nudgeCoreg(im) }], Math.min(r.left, window.innerWidth - 320), r.bottom + 4); };
         const dl = it.querySelector('[data-a=del]'); if (dl) dl.onclick = async () => { if (!confirm(`Retirer « ${im.label} » du dossier (le fichier du dossier est supprimé) ?`)) return; await L.removeFile(d, im.file); S.remove(d, 'imaging', im.id); if (im.ref) { const r = S.refImaging(d); if (r) r.ref = true; } this.touch(); this.renderImaging(); };
       });
       this.renderAnatCard(); this.renderElecCard();
@@ -222,11 +240,14 @@
         // TEP / TEMP : masque du cerveau de l'anatomie (grille 1 mm conformée) ramené sur la grille du T1 par le moteur (v4.21 :
         // auparavant l'objet { dims, affine, data } était passé tel quel → « fixedMask : undefined voxels »)
         const mask = kind === 'PET' || kind === 'SPECT' ? (this.anatBrainMask ? await this.anatBrainMask(0) : null) : null;
-        const opts = Object.assign({ movingKind: kind }, mask ? { fixedMask: mask, maskDilate: 4 } : {}, o.init ? { init: Array.from(o.init), search: false } : {}, o.dof ? { dof: o.dof } : {});
+        let opts = Object.assign({ movingKind: kind }, mask ? { fixedMask: mask, maskDilate: 4 } : {}, o.init ? { init: Array.from(o.init), search: false } : {}, o.dof ? { dof: o.dof } : {});
+        // v3.6.0 : masques d'exclusion (lésions étendues, cavités) retirés de la fonction de coût — dilatés pour survivre à la
+        // dilatation du masque du cerveau ; sans masque du cerveau : image entière moins les exclusions
+        let excl = null; if (!o.noExclude && this.exclusionUnion) { try { const bm = mask || (this.anatBrainMask ? await this.anatBrainMask(12) : null), grid = bm || fix; excl = await this.exclusionUnion(grid, mask ? 8 : 3); if (excl) { const base = bm ? bm.data : null, m = new Uint8Array(excl.data.length); for (let t = 0; t < m.length; t++) m[t] = (base ? base[t] : 1) && !excl.data[t] ? 1 : 0; opts = Object.assign(opts, { fixedMask: { dims: grid.dims, affine: grid.affine, data: m } }); if (!mask) delete opts.maskDilate; } } catch (e) { console.warn('exclusion', e); excl = null; } }
         const r = await SV.Coreg.rigidAsync(fix, mov, opts, p => job.progress(p && p.frac != null ? { fraction: p.frac, message: { pyramid: 'pyramide', search: 'recherche de l’orientation', retry: 'nouvel essai (grille large)', levels: 'affinage, niveau ' + (p.level != null ? p.level : '') }[p.phase] || '' } : p));
         const dec = SV.Coreg.decompose ? SV.Coreg.decompose(r.T, r.center) : null, q = r.quality || null, warn = r.warnings || [];
         const lmk = im.coreg && im.coreg.landmarks ? im.coreg.landmarks : null;
-        im.coreg = { T: SV.Mat4.toArray(r.T), refId: ref.id, method: (o.what || 'rigide · information mutuelle normalisée (Powell)') + (o.init ? ' · départ sur repères' : ''), date: S.now(), quality: q, qc: r.qc || null, warnings: warn, landmarks: lmk, text: dec ? `t = ${dec.translation.map(v => v.toFixed(1)).join(', ')} mm · r = ${dec.rotations.map(v => v.toFixed(1)).join(', ')}°${q ? ' · NMI ' + q.nmi.toFixed(3) : ''}${warn.length ? ' · ⚠ ' + warn.join(' ; ') : ''}` : '' };
+        S.addRegVersion(d, im, { T: SV.Mat4.toArray(r.T), refId: ref.id, method: (o.what || 'rigide · information mutuelle normalisée (Powell)') + (o.init ? ' · départ sur repères' : '') + (excl ? ' · exclusions : ' + excl.names.join(', ') : ''), date: S.now(), quality: q, qc: r.qc || null, warnings: warn, landmarks: lmk, text: dec ? `t = ${dec.translation.map(v => v.toFixed(1)).join(', ')} mm · r = ${dec.rotations.map(v => v.toFixed(1)).join(', ')}°${q ? ' · NMI ' + q.nmi.toFixed(3) : ''}${warn.length ? ' · ⚠ ' + warn.join(' ; ') : ''}` : '' });
         S.log(d, 'compute', 'imaging', im.id, 'recalage ' + V.modality[im.modality]); this.touch();
         job.done(`${V.modality[im.modality]} recalée en ${(r.ms / 1000).toFixed(1)} s${warn.length ? ' — ⚠ ' + warn[0] : ''}`);
         if (warn.length && !quiet && this.coregSuggestLandmarks) this.coregSuggestLandmarks(im, warn[0]);

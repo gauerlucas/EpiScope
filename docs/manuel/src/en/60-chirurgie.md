@@ -44,3 +44,6 @@ The **Contacts in the resection** card shows the real electrodes of the referenc
 The [[Follow-up]] tab receives successive assessments: date, **Engel** (IA to IVC) and **ILAE** (1 to 6), with their reminders (? button), treatments and notes. The **follow-up duration** is computed from the date of surgery to the date of the assessment (editable). **Follow-up investigations** (neuropsychology, post-operative imaging…) are filed with the other investigations of the record.
 
 ![Follow-up: Engel, ILAE, follow-up duration and follow-up investigations.](shot:suivi)
+
+
+**Precise cavity.** [[Cavité précise…]] chains three steps, all kept: a rough cavity on the fast registration (stored as an exclusion mask), a precise registration of the post-operative MRI that excludes this cavity dilated by 5 mm (brain shift around the cavity is corrected without the deformation filling it), then a segmentation on the precise version, to check and keep. The "registration" selector chooses the version used (no recomputation); "prior" limits the preselection to components touching a volume drawn with the 3D brush (planned resection). Successive cavities stay in the **computed cavity volumes** list: [[retenir]] takes one of them back for the surgery and recomputes the contacts; they can be exported as NIfTI or GIfTI.

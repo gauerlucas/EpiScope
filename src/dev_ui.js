@@ -264,6 +264,8 @@
     // âge de développement par domaine, évaluations et texte libre, courbes poids / taille / IMC en petit
     const slide = {
       preg: preg.length ? `<table class="anttab">${preg.map(([l, o]) => `<tr><td>${esc(l)}</td><td class="${o.v}">${esc(yn(o))}</td></tr>`).join('')}</table>` : '',
+      // v3.6.0 : facteurs de risque (une pathologie : « non » rassurant en vert, « oui » à repérer en rouge)
+      pregRows: preg.map(([l, o]) => ({ l, v: o.v || '', text: o.text || '' })),
       birth: birthTxt.length || B.notes ? `${birthTxt.length ? `<p>${esc(birthTxt.join(' · '))}</p>` : ''}${B.notes ? `<p>${esc(B.notes).replace(/\n/g, '<br>')}</p>` : ''}` : '',
       ms: filled.map(m => { const a = acq[m.k], J = G.judge(m, a, ageM); return { dom: G.DOMAINS[m.dom], fr: m.fr, val: a.no ? 'non acquise' : fmt(+a.months, 1) + ' mois', ref: m.who ? `OMS ${fmt(m.who[0], 1)}–${fmt(m.who[2], 1)} mois` : `75 % à ${m.cdc} mois`, cls: J.cls || 'na', txt: J.txt, lo: m.who ? m.who[0] : null, hi: m.who ? m.who[2] : m.cdc, x: a.no ? null : +a.months }; }),
       devAges: Object.entries(DA).filter(([, v]) => v != null).map(([k, v]) => ({ dom: G.DOMAINS[k], v, pct: ageM != null && ageM < 72 && ageM > 1 ? Math.round(100 * Math.min(v, ageM) / ageM) : null })),

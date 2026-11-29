@@ -12,12 +12,18 @@
 (function (SV) {
   'use strict';
   const S = SV.Store, M4 = SV.Mat4, esc = SV.U.esc;
+  // v3.6.0 : noms des calques (Atlas VEP, Atlas Desikan-Killiany, Régions lésionnelles, Régions opérées (atlas / segmentation),
+  // Régions symptomatogènes) ; les atlas se superposent aussi ; chaque volume du dossier est un calque de plus (« vol:<id> »)
   const XL = [
-    ['surg', 'régions cibles de l’intervention', 'régions déclarées sur l’atlas VEP : réséquée (rouge), en partie (orangé), déconnectée (violet) ; ZE des hypothèses comprise (rouge sombre) ou hors intervention (bleu)'],
-    ['cavity', 'volume de résection segmenté', 'cavité segmentée sur l’IRM post-opératoire recalée (voile et contour blancs)'],
-    ['onset', 'régions des plots de la crise', 'régions contenant les plots marqués début (rouge), précoce (orangé), tardive (jaune)'],
-    ['lesion', 'lésions', 'régions des lésions déclarées (magenta)'],
+    ['surg', 'Régions opérées (atlas)', 'régions déclarées sur l’atlas VEP : réséquée (rouge), en partie (orangé), déconnectée (violet) ; ZE des hypothèses comprise (rouge sombre) ou hors intervention (bleu)'],
+    ['cavity', 'Régions opérées (segmentation)', 'cavité retenue, segmentée sur l’IRM post-opératoire recalée (voile et contour blancs)'],
+    ['onset', 'Régions des plots de la crise', 'régions contenant les plots marqués début (rouge), précoce (orangé), tardive (jaune)'],
+    ['lesion', 'Régions lésionnelles', 'régions VEP des lésions déclarées (magenta)'],
+    ['act', 'Régions symptomatogènes', 'régions activées par la sémiologie de la crise (modèle), à l’instant affiché'],
+    ['vep', 'Atlas VEP', 'parcellation VEP (du patient, ou du gabarit en MNI)'],
+    ['seg', 'Atlas Desikan-Killiany', 'segmentation aparc+aseg du patient (cortex selon Desikan-Killiany, structures profondes) ; pas en MNI'],
   ];
+  const XL_KEYS = XL.map(x => x[0]);
 
   const M = {
     /** image du masque de la cavité : celle de l'intervention des coupes, sinon de la dernière intervention */
@@ -28,20 +34,27 @@
     /** calques supplémentaires possibles dans ce contexte */
     extraLayerKinds() {
       const d = this.dossier; if (!d) return []; const anat = !!this.vepVolFor && !!this.vepVolFor(), out = [];
+      const tpl = this.slvSpace && this.slvSpace() === 'tpl';
       for (const [k, l, t] of XL) {
         if (k === 'surg' && !(anat && (this._slvSurg || S.lastSurgery(d)))) continue;
         if (k === 'cavity' && !this.cavityImaging()) continue;
         if (k === 'onset' && !(anat && this.ui.wm === 'semioSeeg' && this.ui.screen === 'work')) continue;
         if (k === 'lesion' && !(anat && S.lesionRegions && S.lesionRegions(d).length)) continue;
+        if (k === 'act' && !(anat && this.result)) continue;
+        if (k === 'vep' && !anat) continue;
+        if (k === 'seg' && !(this.patientAnat && this.patientAnat.segVol && !tpl)) continue;
         out.push({ k, l, t });
       }
+      // volumes : en MNI, par l'affine patient → gabarit
+      for (const im of S.volumes ? S.volumes(d) : []) if (!tpl || (this.patientAnat && this.patientAnat.toTemplate)) out.push({ k: 'vol:' + im.id, l: im.label || 'volume', t: (S.VOLUME_KINDS[im.derived.kind] || 'volume') + (im.derived.ml != null ? ' · ' + String(im.derived.ml).replace('.', ',') + ' ml' : ''), color: im.derived.color });
       return out;
     },
     /** calques à ajouter (après la parcellation) ; async : la cavité est un volume à lire */
     async extraLayers(space) {
       const st = this.slvState(), on = new Set(st.extraLabs || []), avail = new Set(this.extraLayerKinds().map(x => x.k)), out = [], tpl = space === 'tpl';
-      for (const [k] of XL) {
+      for (const k of XL_KEYS.concat([...on].filter(x => x.startsWith('vol:')))) {
         if (!on.has(k) || !avail.has(k) || (k === st.labels)) continue;
+        if (k.startsWith('vol:')) { if (st.showRois === false) continue; const im = S.byId(this.dossier.imaging, k.slice(4)); const lay = im && this.volumeLayer ? await this.volumeLayer(im, tpl) : null; if (lay) out.push(lay); continue; }
         if (k === 'cavity') {
           const im = this.cavityImaging(); if (!im) continue; let vol; try { vol = await this.imagingVolume(im); } catch (e) { continue; }
           const T = this.extraT(im, tpl); if (tpl && !T) continue;
@@ -82,14 +95,21 @@
     },
     extraLayersHtml(st) {
       const L = this.extraLayerKinds(); if (!L.length) return ''; const on = new Set(st.extraLabs || []);
-      return `<div class="ipm-sec"><div class="ipm-h">Calques supplémentaires <span class="muted small">par-dessus la parcellation, plusieurs à la fois</span></div><div class="row xlr-row">${L.map(x => `<label class="chip" title="${esc(x.t)}"><input type="checkbox" data-xl="${x.k}"${on.has(x.k) ? ' checked' : ''}> ${esc(x.l)}</label>`).join('')}</div>
+      const reg = L.filter(x => !x.k.startsWith('vol:')), chip = x => `<label class="chip" title="${esc(x.t)}"><input type="checkbox" data-xl="${x.k}"${on.has(x.k) ? ' checked' : ''}>${x.color ? ` <i class="vol-sw" style="background:${esc(x.color)}"></i>` : ''} ${esc(x.l)}</label>`;
+      if (!reg.length) return '';
+      return `<div class="ipm-sec"><div class="ipm-h">Calques <span class="muted small">superposables comme les images, plusieurs à la fois</span></div><div class="row xlr-row">${reg.map(chip).join('')}</div>
         <div class="row"><span>opacité</span><input type="range" class="xlop" min="10" max="100" step="5" value="${Math.round((st.xlOpacity != null ? st.xlOpacity : 0.6) * 100)}"></div></div>`;
     },
+    /** v3.6.0 — volumes cochés dans la section « ROI et volumes » de Multimodalité (coupes et vue 3D) */
+    extraVolumesHtml(st) {
+      const on = new Set(st.extraLabs || []), vols = this.extraLayerKinds().filter(x => x.k.startsWith('vol:')); if (!vols.length) return '';
+      return `<div class="row xlr-row">${vols.map(x => `<label class="chip" title="${esc(x.t)}"><input type="checkbox" data-xl="${x.k}"${on.has(x.k) ? ' checked' : ''}> <i class="vol-sw" style="background:${esc(x.color || '#ff5ad1')}"></i> ${esc(x.l)}</label>`).join('')}</div>`;
+    },
     extraLayersBind(panel, st) {
-      panel.querySelectorAll('[data-xl]').forEach(cb => cb.onchange = () => { const s = new Set(st.extraLabs || []); if (cb.checked) s.add(cb.dataset.xl); else s.delete(cb.dataset.xl); st.extraLabs = XL.map(x => x[0]).filter(k => s.has(k)); this.updateImagingLayers(); if (this.renderImagingBar) this.renderImagingBar(); if (this.onExtraLayers) this.onExtraLayers(); });
+      panel.querySelectorAll('[data-xl]').forEach(cb => cb.onchange = () => { const s = new Set(st.extraLabs || []); if (cb.checked) s.add(cb.dataset.xl); else s.delete(cb.dataset.xl); st.extraLabs = this.extraLayerKinds().map(x => x.k).filter(k => s.has(k)); this.updateImagingLayers(); if (this.renderImagingBar) this.renderImagingBar(); if (this.onExtraLayers) this.onExtraLayers(); });
       const op = panel.querySelector('.xlop'); if (op) op.oninput = () => { st.xlOpacity = +op.value / 100; for (const L of this.slices.layers || []) if (L.id.startsWith('xl:') && L.id !== 'xl:cavity') this.slices.updateLayer(L.id, { opacity: st.xlOpacity }); };
     },
-    setExtraLayer(k, on) { const st = this.slvState(), s = new Set(st.extraLabs || []); if (on) s.add(k); else s.delete(k); st.extraLabs = XL.map(x => x[0]).filter(x => s.has(x)); return this.updateImagingLayers(); },
+    setExtraLayer(k, on) { const st = this.slvState(), s = new Set(st.extraLabs || []); if (on) s.add(k); else s.delete(k); st.extraLabs = XL_KEYS.filter(x => s.has(x)).concat([...s].filter(x => x.startsWith('vol:'))); return this.updateImagingLayers(); },
   };
   Object.assign(SV.app, M);
   SV.LayersExtra = { XL };

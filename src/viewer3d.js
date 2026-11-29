@@ -578,6 +578,22 @@
       }
       this.rois = list || [];
     }
+    /** v3.6.0 — volumes du dossier (cavités, ROI dessinées, résections prévues, masques) : [{ id, pos (Float32Array, espace de la
+     *  vue), faces, color, label }] — surface translucide vue à travers le cortex, comme les ROI annotées ; géométries gardées */
+    setVolumes(list) {
+      this.volumes = list || []; if (this.mode === 'canvas') return;
+      const THREE = window.THREE; if (!this.volGroup) { this.volGroup = new THREE.Group(); this.root.add(this.volGroup); }
+      const g = this.volGroup, G = this._volGeo || (this._volGeo = new Map()), keep = new Set();
+      g.traverse(o => { if (o !== g && o.material) o.material.dispose(); }); g.clear();
+      for (const v of this.volumes) {
+        let geo = G.get(v.id); if (!geo || geo.userData.src !== v.pos) { if (geo) geo.dispose(); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(v.pos, 3)); geo.setIndex(new THREE.BufferAttribute(v.faces, 1)); geo.computeVertexNormals(); geo.userData.src = v.pos; G.set(v.id, geo); }
+        keep.add(v.id); const col = new THREE.Color(v.color || '#ff5ad1');
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col.clone().multiplyScalar(0.3), roughness: 0.55, metalness: 0, transparent: true, opacity: v.opacity != null ? v.opacity : 0.6, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+        m.renderOrder = 38; m.userData = { volume: v.id, label: v.label }; g.add(m);
+      }
+      for (const [k, geo] of G) if (!keep.has(k)) { geo.dispose(); G.delete(k); }
+      this._dirty = true;
+    }
     /** v5.3 : dipôles équivalents (imagerie de source) : [{ p, dir (moment), ci: { r: [3], axes: [[3]×3] }, color }] — bille,
      *  flèche du moment (16 mm), ellipsoïde de confiance à 95 % translucide ; vus à travers le cortex */
     setDipoles(list) {

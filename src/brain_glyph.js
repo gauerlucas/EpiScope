@@ -40,25 +40,34 @@
   function maps(atlas) {
     if (cache && cache.atlas === atlas) return cache; if (!atlas || !atlas.hemis || !atlas.hemis.lh) return null;
     cache = { atlas, L: { lat: raster(atlas.hemis.lh, true, 'lat'), med: raster(atlas.hemis.lh, true, 'med') }, R: { lat: raster(atlas.hemis.rh, false, 'lat'), med: raster(atlas.hemis.rh, false, 'med') } }; urls.clear();
+    // v3.6.0 : lobe de chaque étiquette, pour dessiner les repères (scissure sylvienne, sillon central, sillon cingulaire)
+    const LB = { frontal: 1, parietal: 2, temporal: 3, insula: 4, cingulate: 5, occipital: 6 }; cache.lobe = new Uint8Array(256);
+    for (let l = 1; l < 256; l++) { const r = atlas.regions && atlas.regions[l], m = r && atlas.db && atlas.db.regionByFamily && atlas.db.regionByFamily.get(r.family); cache.lobe[l] = m ? (LB[m.lobe] || 0) : 0; }
     return cache;
   }
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   /** vignette latérale + mésiale de l'hémisphère side ('L' | 'R'), régions de set colorées */
   function regions(atlas, set, side, o) {
     o = o || {}; const M = maps(atlas); if (!M || typeof document === 'undefined') return '';
-    const S = set instanceof Set ? set : new Set(set || []), key = [side, o.color || '', o.bg || '', [...S].sort((a, b) => a - b).join(',')].join('|'); if (urls.has(key)) return urls.get(key);
+    const S = set instanceof Set ? set : new Set(set || []), key = ['s2', side, o.color || '', o.bg || '', [...S].sort((a, b) => a - b).join(',')].join('|'); if (urls.has(key)) return urls.get(key);
     const gap = 4, cv = document.createElement('canvas'); cv.width = 2 * W + gap; cv.height = H; const g = cv.getContext('2d'), img = g.createImageData(cv.width, H);
     const col = hex(o.color || '#d4572a'), base = hex(o.base || '#d9dde3'), edge = hex(o.edge || '#5b6470');
-    const paint = (lab, dx) => {
+    // repères (v3.6.0) : limite temporal | frontal, pariétal, insula sur la face latérale (scissure sylvienne), frontal | pariétal
+    // (sillon central, lobule paracentral), cingulaire | frontal, pariétal sur la face mésiale (sillon cingulaire)
+    const LO = M.lobe || new Uint8Array(256), mk = (a, b, face) => { const p = LO[a], q = LO[b]; if (!p || !q || p === q) return false; const k = p < q ? p * 10 + q : q * 10 + p;
+      return k === 12 || (face === 'lat' && (k === 13 || k === 23 || k === 34)) || (face === 'med' && (k === 15 || k === 25)); };
+    const sulc = hex(o.sulc || '#6e7885');
+    const paint = (lab, dx, face) => {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const l = lab[x + W * y]; if (!l) continue; const on = S.has(l);
         const nb = (xx, yy) => xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : lab[xx + W * yy];
         const border = [nb(x - 1, y), nb(x + 1, y), nb(x, y - 1), nb(x, y + 1)].some(v => !v), rb = on && [nb(x - 1, y), nb(x + 1, y), nb(x, y - 1), nb(x, y + 1)].some(v => v && !S.has(v));
-        const c = border ? edge : rb ? col.map(v => Math.round(v * 0.7)) : on ? col : base, i = 4 * (dx + x + cv.width * y);
+        const lm = !border && !rb && ((x + 1 < W && lab[x + 1 + W * y] && mk(l, lab[x + 1 + W * y], face)) || (y + 1 < H && lab[x + W * (y + 1)] && mk(l, lab[x + W * (y + 1)], face)));
+        const c = border ? edge : rb ? col.map(v => Math.round(v * 0.7)) : lm ? (on ? col.map(v => Math.round(v * 0.62)) : sulc) : on ? col : base, i = 4 * (dx + x + cv.width * y);
         img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
       }
     };
-    paint(M[side].lat, 0); paint(M[side].med, W + gap); g.putImageData(img, 0, 0);
+    paint(M[side].lat, 0, 'lat'); paint(M[side].med, W + gap, 'med'); g.putImageData(img, 0, 0);
     const u = cv.toDataURL('image/png'); urls.set(key, u); return u;
   }
 

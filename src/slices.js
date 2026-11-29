@@ -138,6 +138,10 @@
     /** ROI annotées : [{ kind: 'sphere' | 'arrow', p: [x,y,z] monde, r (mm), label, color, sel }] — sphère creuse (cercle de
      *  section dans chaque coupe qu'elle traverse), flèche pointant le point (visible à ± 8 mm de la coupe, estompée) */
     setRois(list) { this.rois = list || []; this.draw(); }
+    /** v3.6.0 — mode peinture (pinceau 3D dans les coupes) : o = { r (rayon, mm), active, onPaint(phase 'start' | 'move' | 'end',
+     *  p (monde), plan, i (vue), e), overlay(ctx, F, i, frame) (dessin vectoriel en plus) } ; null pour quitter. Clic gauche :
+     *  peindre ; clic droit ou milieu : déplacer la vue ; molette : coupe suivante ; Maj : contraste. */
+    setPaint(o) { this.paint = o || null; this.el.classList.toggle('mode-paint', !!(o && o.active !== false)); this.panes.forEach(p => { p.canvas.style.cursor = ''; }); this.draw(); }
     setCursor(p, silent) { this.cursor = p.slice(); this.draw(); if (!silent && this.onCursor) this.onCursor(this.cursor); }
     setMode(m) { this.mode = m || 'cursor'; this._applyModeClass(); }
     _applyModeClass() { this.el.classList.toggle('mode-wl', this.mode === 'wl'); this.el.classList.toggle('mode-pan', this.mode === 'pan'); }
@@ -168,7 +172,9 @@
     }
     /** point montré au centre des coupes (projeté sur le plan du curseur) */
     setViewCenter(p) { this.viewC = p.slice(); this.pan = this.frames.map(() => [0, 0]); this.draw(); }
-    resetView() { this.zoom = 1; if (this.ref && !this.oblique) this.viewC = SV.Vol.center(this.ref); this.pan = this.frames.map(() => [0, 0]); this.draw(); }
+    /** vue d'origine : zoom 1, centrée sur l'origine de l'image (this.home : milieu AC-PC, posé par l'appelant ; à défaut le
+     *  centre du volume) ; o.cursor : le curseur y revient aussi (bouton « maison ») */
+    resetView(o) { this.zoom = 1; if (this.ref && !this.oblique) { const c = this.home ? this.home.slice() : SV.Vol.center(this.ref); this.viewC = c; if (o && o.cursor) { this.cursor = c.slice(); if (this.onCursor) this.onCursor(this.cursor); } } this.pan = this.frames.map(() => [0, 0]); this.draw(); }
     /** encart « cerveau de verre » : { points: Float32Array monde (x,y,z…), views: [{U, V, title}], elecs: [{name, pts:[[x,y,z]], sel}], cursor } ou null */
     setInset(data) { this.inset = data; this.insetCv.hidden = !data; this.draw(); }
 
@@ -267,6 +273,7 @@
       }
       for (const E of this.ellipsoids) this._drawEllipsoid(ctx, Fs, E);
       for (const R of this.rois) this._drawRoi(ctx, Fs, R);
+      if (this.paint && this.paint.overlay) { ctx.save(); try { this.paint.overlay(ctx, Fs, i, fr); } catch (e) { console.warn(e); } ctx.restore(); }
       if (this.handles && !this.oblique) this._drawHandles(ctx, Fs, i);
       // réticule
       const q = this._toScreen(Fs, this.cursor); ctx.strokeStyle = 'rgba(76,201,240,.55)'; ctx.lineWidth = 1;
@@ -477,6 +484,7 @@
           if (m) { drag = { kind: 'marker', m, x, y, p0: m.p.slice(), off: this._depth(F, m.p), moved: false }; canvas.style.cursor = 'grabbing'; return; }
           if (e.button === 0 && this.editAdd !== false) { drag = { kind: 'add', x, y, p: this._toWorld(F, x, y), then: this.mode === 'pan' ? 'pan' : 'cursor', pan: this.pan[i].slice(), F }; return; }
         }
+        if (this.paint && this.paint.active !== false && e.button === 0 && !e.shiftKey && this.mode !== 'wl' && !this.oblique && this.paint.onPaint) { drag = { kind: 'paint' }; this.paint.onPaint('start', this._toWorld(F, x, y), this.frames[i].key, i, e); return; }
         if (e.button === 1 || e.button === 2 || (e.button === 0 && this.mode === 'pan')) { drag = { kind: 'pan', x, y, pan: this.pan[i].slice(), F }; return; }
         if ((e.shiftKey || this.mode === 'wl') && this._wlLayer()) { const L = this._wlLayer(); drag = { kind: 'wl', x, y, win: L.win.slice(), L }; this._wlShow = true; this._drawInfo(); return; }
         const p = this._toWorld(F, x, y);
@@ -485,6 +493,8 @@
       });
       canvas.addEventListener('pointermove', e => {
         this._hover = i;
+        if (!drag && this.paint && this.paint.active !== false && !this.oblique) { const [, , W, H] = at(e); canvas.style.cursor = this._paintCursor(this.paint.r / this._frame(i, W, H).s); return; }
+        if (drag && drag.kind === 'paint') { const [x, y, W, H] = at(e); this.paint.onPaint('move', this._toWorld(this._frame(i, W, H), x, y), this.frames[i].key, i, e); return; }
         if (!drag) { const [x, y, W, H] = at(e); if (this.handles && !this.oblique) { const hh = this._hitHandle(i, x, y, W, H); if (hh) { canvas.style.cursor = hh.cur; return; } } if (this.editMarkers) { canvas.style.cursor = this._hitMarker(i, x, y, W, H) ? 'grab' : 'crosshair'; } else if (canvas.style.cursor) canvas.style.cursor = ''; return; }
         const [x, y, W, H] = at(e);
         if (drag.kind === 'handle') { this._dragHandle(drag, x, y, false); return; }
@@ -500,6 +510,7 @@
         } else if (drag.kind === 'cursor') { const F = this._frame(i, W, H); this.setCursor(this._toWorld(F, x, y)); }
       });
       canvas.addEventListener('pointerup', e => {
+        if (drag && drag.kind === 'paint') { const [x, y, W, H] = at(e); drag = null; this.paint.onPaint('end', this._toWorld(this._frame(i, W, H), x, y), this.frames[i].key, i, e); return; }
         if (drag && drag.kind === 'handle') { const [x, y] = at(e); this._dragHandle(drag, x, y, true); drag = null; canvas.style.cursor = ''; return; }
         if (drag && drag.kind === 'marker') { const m = drag.m, moved = drag.moved; canvas.style.cursor = 'grab'; drag = null; if (this.onMarkerEdit) this.onMarkerEdit(moved ? 'move' : 'select', m, m.p, this.frames[i].key); return; }
         if (drag && drag.kind === 'add') { const p = drag.p; drag = null; if (this.onMarkerEdit) this.onMarkerEdit('add', null, p, this.frames[i].key); return; }
@@ -510,6 +521,12 @@
         if (e.ctrlKey || e.metaKey) { this.setZoom(this.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); return; }
         this._slice(i, (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 5 : 1));
       }, { passive: false });
+    }
+    /** curseur du pinceau : cercle du rayon peint (pixels écran), mis en cache */
+    _paintCursor(rp) {
+      const r = Math.max(2, Math.min(62, Math.round(rp))), c = this._pcur || (this._pcur = new Map()); if (c.has(r)) return c.get(r); const S2 = 2 * r + 4;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S2}" height="${S2}"><circle cx="${r + 2}" cy="${r + 2}" r="${r}" fill="none" stroke="black" stroke-width="3" opacity=".55"/><circle cx="${r + 2}" cy="${r + 2}" r="${r}" fill="none" stroke="#ff5ad1" stroke-width="1.5"/><circle cx="${r + 2}" cy="${r + 2}" r="1" fill="#ff5ad1"/></svg>`;
+      const v = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${r + 2} ${r + 2}, crosshair`; c.set(r, v); return v;
     }
     /** poignée en cours de glisser → changement demandé (échelle, rotation, déplacement), relatif au début du glisser */
     _dragHandle(drag, x, y, done) {

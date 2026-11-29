@@ -1,150 +1,200 @@
-/* EpiScope — implant2d.js (v3.4.0 ; planche d'implantation dessinée : v3.4.1) : schéma d'implantation « classique », en 2D,
- * à côté des vues 3D.
+/* EpiScope — implant2d.js (v3.4.0 ; dessins tirés du gabarit : v3.6.0) : schéma d'implantation « classique », en 2D, à côté
+ * des vues 3D.
  *
- * Fond : la planche vierge d'implantation de l'équipe (dessin au trait, vectorisé par tools/make_implant_sheet.py →
- * src/implant_sheet.js) — faces latérale et mésiale (en miroir : antérieur du même côté que la latérale), insula
- * (opercules retirés), face inférieure ; hémisphère droit : planche en miroir. Chaque dessin est calé sur le gabarit MNI par
- * ses repères (pôles frontal et occipital, vertex, bas du lobe temporal ; limites de l'insula ; ligne médiane et bord latéral
- * de la face inférieure) mis en correspondance avec les limites du cortex du maillage chargé (transformation affine par axe).
- *
+ * Fond : planches au trait tirées des surfaces du gabarit MNI de l'application (sheet_pro.js ; insula : planche de l'équipe
+ * recalée sur le gabarit), à défaut contour et sillons calculés (brain_sheet.js) — mêmes coordonnées que la 3D : un point MNI
+ * se place par simple projection orthogonale.
  * Pour chaque hémisphère implanté :
- *   - projection latérale composée (vue « tal » de la planche) : la planche de Talairach (grille proportionnelle) vectorisée
- *     et recalée — Talairach → MNI par morceaux (pôles, VCA, VCP, vertex, plan CA-CP), puis spline de plaque mince sur le
- *     contour plus rond de la face latérale du gabarit — : sillons de la face latérale en noir ; en gris, insula, gyrus droit
- *     et repères de la face mésiale (cingulaire, paracentral, pariéto-occipital, calcarine) ; amygdale et hippocampe du
- *     gabarit en bleu clair ; points d'entrée des électrodes (cercles nommés) et tous les plots (« MIP ») ; oblique (≥ 15°) :
- *     trajectoire en pointillés ;
- *   - faces séparées : latérale (entrées, plots de la convexité) ; mésiale (régions mésiales ou plots à moins de 20 mm de la
- *     ligne médiane) et insula : un marqueur nommé par électrode au centre de ses plots sur la face ; face inférieure : toutes
- *     les électrodes vues d'en bas, trajectoire prolongée hors du cortex jusqu'à l'étiquette ;
- *   - marqueurs pleins, rouge foncé à gauche, bleu foncé à droite ;
- *   - implantation bilatérale : les deux hémisphères l'un au-dessus de l'autre (présentation compacte, titres GAUCHE / DROIT) ;
- *   - pas de légende sous les vues ; liste des électrodes : nom, cible profonde – cible externe (région du plot le plus
- *     superficiel).
- * Coordonnées : MNI (anatomie du patient : ramenées par l'affine patient → gabarit). */
+ *   - face latérale (en grand) : un point par électrode là où sa trajectoire passe sous la surface vue (entrée dans le
+ *     cortex) ; amygdale et hippocampes (antérieur, postérieur) du gabarit en transparence ;
+ *   - face mésiale (en miroir : antérieur du même côté que la latérale) : le plot le plus profond des électrodes qui atteignent
+ *     les régions mésiales ou passent à moins de 20 mm de la ligne médiane ;
+ *   - insula (opercules retirés) : le plot insulaire le plus profond ;
+ *   - face inférieure : toutes les électrodes vues d'en bas, trajectoire prolongée hors du cortex jusqu'à l'étiquette ;
+ *   - marqueurs pleins, rouge foncé à gauche, bleu foncé à droite ; étiquettes placées sans chevauchement ;
+ *   - liste des électrodes : nom, cible profonde – cible externe (régions VEP du sujet).
+ * Coordonnées : MNI (anatomie du patient : affichage → monde du T1 → MNI par S.toMNI, recalage fin compris). */
 (function (SV) {
   'use strict';
   const esc = SV.U.esc;
-  const ap = (T, p) => T ? [T[0] * p[0] + T[1] * p[1] + T[2] * p[2] + T[3], T[4] * p[0] + T[5] * p[1] + T[6] * p[2] + T[7], T[8] * p[0] + T[9] * p[1] + T[10] * p[2] + T[11]] : p;
-  const extCache = new WeakMap();
-
-  /** limites du cortex d'un hémisphère (mm) : tout le pial, et l'insula seule (sommets insulaires latéraux, |x| ≥ 31 mm, plus
-   *  grande composante connexe : sans la bande du fond du sillon circulaire inférieur ni le seuil) */
-  function extents(Hm, lobe) {
-    if (extCache.has(Hm)) return extCache.get(Hm);
-    const P = Hm.pial, F = Hm.faces, n = Hm.n, all = { ymin: 1e9, ymax: -1e9, zmin: 1e9, zmax: -1e9, xmax: 0 }, on = new Uint8Array(n);
-    for (let v = 0; v < n; v++) {
-      const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2];
-      if (y < all.ymin) all.ymin = y; if (y > all.ymax) all.ymax = y; if (z < all.zmin) all.zmin = z; if (z > all.zmax) all.zmax = z; if (x > all.xmax) all.xmax = x;
-      if (lobe(Hm.labels[v]) === 'insula' && x >= 31) on[v] = 1;
+  let DIRS = null;
+  /** étiquettes sans chevauchement : pour chaque point, la première des positions candidates (à droite, à gauche, au-dessus,
+   *  au-dessous, en diagonale, puis plus loin) qui ne recouvre ni une étiquette déjà posée ni un autre point ; sinon la moins
+   *  chargée. pts = [{ x, y, t, r }], fs = taille de police (px du dessin) → [{ x, y, anchor }] */
+  function placeLabels(pts, fs, W, H) {
+    const boxes = [], dots = pts.map(p => [p.x - (p.r || 5), p.y - (p.r || 5), p.x + (p.r || 5), p.y + (p.r || 5)]), out = [];
+    const ov = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    const order = pts.map((p, i) => i).sort((i, j) => pts[i].y - pts[j].y || pts[i].x - pts[j].x);
+    for (const i of order) {
+      const p = pts[i], w = fs * 0.7 * String(p.t).length + 4, h = fs * 1.3, g = (p.r || 5) + 3; let best = null;
+      for (const m of [1, 1.9, 2.8, 3.8]) for (const [dx, dy] of [[1, -0.35], [-1, -0.35], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) {
+        const x0 = dx > 0 ? p.x + g * m : dx < 0 ? p.x - g * m - w : p.x - w / 2, yc = dy === -0.35 ? p.y : p.y + dy * (g * m + h / 2), b = [x0, yc - h / 2, x0 + w, yc + h / 2];
+        let cost = (b[0] < -10 || b[2] > W + 10 || b[1] < -10 || b[3] > H + 10) ? 1e5 : 0;
+        for (const q of boxes) cost += ov(b, q) * 10; dots.forEach((q, k) => { if (k !== i) cost += ov(b, q) * 4; });
+        cost += (m - 1) * 30;
+        if (!best || cost < best.cost) best = { cost, b };
+        if (cost === 0) break;
+      }
+      boxes.push(best.b); out[i] = { x: best.b[0] + 2, y: best.b[3] - h * 0.22, anchor: 'start' };
+      if (best.cost === 0) continue;
     }
-    const par = new Int32Array(n).map((_, i) => i), find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
-    for (let f = 0; f < F.length; f += 3) { const a = F[f], b = F[f + 1], c = F[f + 2]; if (on[a] && on[b] && on[c]) { par[find(b)] = find(a); par[find(c)] = find(a); } }
-    const size = new Map(); for (let v = 0; v < n; v++) if (on[v]) { const r = find(v); size.set(r, (size.get(r) || 0) + 1); }
-    let best = -1, bs = 0; for (const [r, c] of size) if (c > bs) { bs = c; best = r; }
-    const ins = { ymin: 1e9, ymax: -1e9, zmin: 1e9, zmax: -1e9 };
-    for (let v = 0; v < n; v++) if (on[v] && find(v) === best) { const y = P[v * 3 + 1], z = P[v * 3 + 2]; if (y < ins.ymin) ins.ymin = y; if (y > ins.ymax) ins.ymax = y; if (z < ins.zmin) ins.zmin = z; if (z > ins.zmax) ins.zmax = z; }
-    const keepV = new Uint8Array(n); for (let v = 0; v < n; v++) if (on[v] && find(v) === best) keepV[v] = 1;
-    const r = { all, ins: ins.ymax > ins.ymin ? ins : all, insV: keepV }; extCache.set(Hm, r); return r;
+    return out;
   }
-  /** vue de la planche calée sur le gabarit : { W, H, d, mirror, px(p), py(p) } — p en mm MNI ; vue inférieure : (|x|, y) */
-  function sheetView(key, side, E) {
-    const V = SV.ImplantSheet && SV.ImplantSheet[key]; if (!V) return null;
-    const L = V.lm, mir = side === 'R', fx = X => mir ? V.W - X : X;
-    if (key === 'inf') {
-      const e = E.all, kx = (L.lat - L.mid) / e.xmax, ky = (L.p - L.a) / (e.ymax - e.ymin);
-      return { key, W: V.W, H: V.H, d: V.d, lm: L, mirror: mir, fx, rx: p => L.mid + Math.abs(p[0]) * kx, px: p => fx(L.mid + Math.abs(p[0]) * kx), py: p => L.a + (e.ymax - p[1]) * ky };
-    }
-    const dg = V.dg || '', ds = V.ds || '', dgs = V.dgs || '', e = key === 'ins' ? E.ins : E.all, kx = (L.p - L.a) / (e.ymax - e.ymin), ky = (L.bot - L.top) / (e.zmax - e.zmin);
-    // X = x0 + kx (ymax − y) ; Y = y0 + ky (zmax − z) : coefficients gardés pour superposer deux dessins (face mésiale sur la latérale)
-    return { key, W: V.W, H: V.H, d: V.d, dg, ds, dgs, lm: L, mirror: mir, fx, lin: { kx, ky, y0: L.top, ymax: e.ymax, zmax: e.zmax },
-      rx: p => L.a + (e.ymax - p[1]) * kx, px: p => fx(L.a + (e.ymax - p[1]) * kx), py: p => L.top + (e.zmax - p[2]) * ky };
-  }
-  /** amygdale et hippocampe du gabarit dans le cadre d'une vue sagittale (non miroir) : silhouettes vectorielles (projection
-   *  sagittale précalculée par tools/make_implant_sheet.py, coordonnées MNI y, z) — repères profonds de la projection latérale */
-  function deepPaths(side, V) {
-    const D = SV.ImplantSheet.deep && SV.ImplantSheet.deep[side]; if (!D) return '';
-    const P = pts => 'M' + pts.map(([y, z]) => { const q = [0, y, z]; return V.rx(q).toFixed(1) + ' ' + V.py(q).toFixed(1); }).join('L') + 'Z';
-    return ['hip', 'amy'].filter(k => D[k] && D[k].length > 2).map(k => `<path d="${P(D[k])}" class="i2d-deep i2d-${k}"/>`).join('');
-  }
+  // v3.6.0 — sillons de la planche (familles VEP du gabarit) : axe d'une région sulcale, ou frontière entre deux ensembles
+  // de régions ; cls 'fis' : trait appuyé (scissure sylvienne, sillon central, pariéto-occipital, calcarin)
+  const TEMPORAL = ['Temporal-pole', 'T1-planum-polare', 'Gyrus-of-Heschl', 'T1-planum-temporale', 'T1-lateral-anterior', 'T1-lateral-posterior'];
+  const SHEET_LINES = {
+    lat: [
+      { axis: ['Central-sulcus-head-face', 'Central-sulcus-upper-limb'], cls: 'fis' },
+      { axis: ['Precentral-sulcus-inferior-part', 'Precentral-sulcus-superior-part'] }, { axis: ['Postcentral-sulcus'] },
+      { axis: ['SFS-rostral', 'SFS-caudal'] }, { axis: ['Inferior-frontal-sulcus'] }, { axis: ['Intraparietal-sulcus'] },
+      { axis: ['STS-anterior', 'STS-posterior'] }, { axis: ['ITS-anterior', 'ITS-posterior'] },
+      { a: TEMPORAL, b: ['F3-Pars-Orbitalis', 'F3-Pars-triangularis', 'F3-pars-opercularis', 'Central-operculum', 'Parietal-operculum', 'Supramarginal-anterior', 'Supramarginal-posterior', 'Precentral-gyrus-head-face', 'Postcentral-gyrus', 'Orbito-frontal-cortex', 'Inferior-frontal-sulcus', 'Precentral-sulcus-inferior-part', 'Central-sulcus-head-face', 'Postcentral-sulcus'], cls: 'fis' }],
+    med: [
+      { a: ['Anterior-cingulate-cortex', 'Middle-cingulate-cortex-anterior-part', 'Middle-cingulate-cortex-posterior-part', 'Posterior-cingulate-cortex-dorsal'], b: ['F1-mesial-prefrontal', 'PreSMA', 'SMA', 'Paracentral-lobule', 'Frontal-pole', 'Marginal-branch-of-the-cingulate-sulcus'] },
+      { axis: ['Marginal-branch-of-the-cingulate-sulcus'], min: 4 },
+      { axis: ['Parieto-occipital-sulcus'], cls: 'fis' }, { axis: ['Calcarine-sulcus'], cls: 'fis' }, { axis: ['Collateral-sulcus'] }],
+    inf: [
+      { axis: ['Collateral-sulcus'] }, { axis: ['Occipito-temporal-sulcus'] }, { a: ['Gyrus-rectus'], b: ['Orbito-frontal-cortex'] },
+      { a: TEMPORAL.concat(['T2-anterior', 'T2-posterior', 'T3-anterior', 'T3-posterior', 'Fusiform-gyrus', 'Parahippocampal-cortex', 'Rhinal-cortex', 'ITS-anterior', 'ITS-posterior', 'Collateral-sulcus', 'Occipito-temporal-sulcus']), b: ['Orbito-frontal-cortex', 'Gyrus-rectus', 'F3-Pars-Orbitalis', 'Frontal-pole', 'Subcallosal-area'], cls: 'fis' }],
+  };
   const M = {
     /** électrodes en coordonnées MNI : { name, hemi, entry, tip, contacts: [{ k, p, label }], oblique, n, length, target } */
     implant2dElectrodes(els) {
-      const T = this.anatMode === 'patient' && this.patientAnat && this.patientAnat.toTemplate ? Array.from(this.patientAnat.toTemplate) : null, A = this.atlas;
-      return (els || []).filter(e => e && e.contacts && e.contacts.length).map(e => ({
-        name: e.name, hemi: e.hemi, entry: e.entry ? ap(T, e.entry) : null, tip: e.tip ? ap(T, e.tip) : ap(T, e.contacts[0].xyz),
-        contacts: e.contacts.map(c => ({ k: c.k, p: ap(T, c.xyz), label: c.label })), oblique: (e.obliquity || 0) >= 15, n: e.nContacts || e.contacts.length, length: e.length || null,
-        target: e.targetIndex && A ? A.label(e.targetIndex) : '',
-        // cible externe : région du plot le plus superficiel
-        outer: (() => { if (!A) return ''; const c = e.contacts.reduce((m, c) => (!m || (+c.k || 0) > (+m.k || 0) ? c : m), null); return c && c.label ? A.label(c.label) : ''; })(),
-      }));
+      const A = this.atlas, mni = this.implant2dToMNI();
+      const near = this.vepNearest.bind(this), name = l => (l >= 1 && l <= 162 && A ? A.label(l) : '');
+      return (els || []).filter(e => e && e.contacts && e.contacts.length).map(e => {
+        const cs = e.contacts.slice().sort((a, b) => (+a.k || 0) - (+b.k || 0)), deep = cs[0], sup = cs[cs.length - 1];
+        // cible profonde et cible externe : région VEP du sujet la plus proche du plot le plus profond et du plus superficiel
+        // (anatomie du patient si elle est calculée, sinon gabarit) — pas l'anatomie du dessin
+        const tl = near(deep.xyz) || (e.targetIndex >= 1 && e.targetIndex <= 162 ? e.targetIndex : 0), ol = near(sup.xyz);
+        return { name: e.name, hemi: e.hemi, entry: e.entry ? mni(e.entry) : null, tip: e.tip ? mni(e.tip) : mni(deep.xyz),
+          contacts: e.contacts.map(c => ({ k: c.k, p: mni(c.xyz), label: near(c.xyz) || c.label })), oblique: (e.obliquity || 0) >= 15, n: e.nContacts || e.contacts.length, length: e.length || null,
+          target: name(tl), outer: name(ol), targetCode: tl, outerCode: ol };
+      });
+    },
+    /** coordonnées affichées → MNI du gabarit sur lequel la planche est calée. Anatomie du patient : affichage → monde du T1
+     *  (fromDisplay), puis S.toMNI (recalage fin elastix s'il est relu, sinon déformation des repères ou affine) ; vue du gabarit :
+     *  déjà en MNI. (v3.6.0 : l'affine toTemplate était appliquée aux coordonnées d'affichage — schéma décalé.) */
+    implant2dToMNI() {
+      const P = this.patientAnat, d = this.dossier, M4 = SV.Mat4;
+      if (this.anatMode !== 'patient' || !P || !P.fromDisplay) return p => p;
+      return p => { const w = M4.apply(P.fromDisplay, p[0], p[1], p[2]), m = d && SV.Store.toMNI(d, w); return m || M4.apply(P.toTemplate, w[0], w[1], w[2]); };
+    },
+    /** région VEP (1–162) la plus proche d'un point des coordonnées affichées : la région du point, sinon la plus proche sur des
+     *  sphères de 1 à 12 mm (substance blanche, LCR, hors cerveau) ; anatomie du patient si elle est calculée, sinon gabarit */
+    vepNearest(p) {
+      if (!p) return 0; const A = this.patientAnat, M4 = SV.Mat4;
+      let at = null;
+      if (this.anatMode === 'patient' && A && A.labelWorld && A.fromDisplay) at = (x, y, z) => { const q = M4.apply(A.fromDisplay, x, y, z); return A.labelWorld.labelAt(q[0], q[1], q[2]); };
+      else if (this.vol && this.vol.labelAt) at = (x, y, z) => this.vol.labelAt(x, y, z);
+      if (!at) return 0;
+      const ok = l => l >= 1 && l <= 162, l0 = at(p[0], p[1], p[2]); if (ok(l0)) return l0;
+      if (!DIRS) { DIRS = []; const n = 42; for (let i = 0; i < n; i++) { const z = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - z * z), t = i * 2.39996; DIRS.push([r * Math.cos(t), r * Math.sin(t), z]); } }
+      for (let rad = 1; rad <= 12; rad++) {
+        const votes = {}; let best = 0, bn = 0;
+        for (const d of DIRS) { const l = at(p[0] + d[0] * rad, p[1] + d[1] * rad, p[2] + d[2] * rad); if (ok(l)) { votes[l] = (votes[l] || 0) + 1; if (votes[l] > bn) { bn = votes[l]; best = l; } } }
+        if (best) return best;
+      }
+      return 0;
     },
     /** schéma 2D d'un hémisphère sur la planche d'implantation : projection latérale, faces latérale / mésiale / insula /
      *  inférieure, liste des électrodes */
-    implant2dHtml(els, side) {
-      const A = this.atlas; if (!A || !A.hemis || !SV.ImplantSheet) return '<div class="hint">Gabarit indisponible.</div>';
+    /** atlas du gabarit (l'anatomie du patient en hérite : Object.create) */
+    implant2dTplAtlas() { let A = this.atlas; while (A && A.patient) A = Object.getPrototypeOf(A); return A; },
+    /** planche d'une vue du gabarit (brain_sheet.js), mise en cache par le module */
+    implant2dSheet(side, view) {
+      const A = this.implant2dTplAtlas(); if (!A || !A.hemis || !SV.BrainSheet) return null;
+      const lobe = l => { const r = A.regions[l], m = r && A.db && A.db.regionByFamily.get(r.family); return m ? m.lobe : ''; };
+      const Hm = side === 'L' ? A.hemis.lh : A.hemis.rh, deep = side === 'L' ? [145, 146, 147] : [154, 155, 156];
+      const fam = list => (list || []).map(f => { const r = A.famIndex && A.famIndex.get(f); return r ? r[side] : 0; }).filter(Boolean);
+      const lines = SHEET_LINES[view] ? SHEET_LINES[view].map(Ln => Object.assign({}, Ln, Ln.axis ? { axis: fam(Ln.axis) } : { a: fam(Ln.a), b: fam(Ln.b) })) : null;
+      const pro = SV.SheetPro && SV.SheetPro[view] ? SV.SheetPro[view].d : null, ghost = view === 'lat' && SV.SheetPro && SV.SheetPro.ins ? SV.SheetPro.ins.d : null;
+      return SV.BrainSheet.view(Hm, { side, view, s: 3.5, lines: pro ? null : lines, pro, ghost, labelAt: this.vol && this.vol.labelAt ? (x, y, z) => this.vol.labelAt(x, y, z) : null,
+        isIns: l => lobe(l) === 'insula' || /insula/i.test((A.regions[l] || {}).name || ''), insBrevi: l => /brevi/i.test((A.regions[l] || {}).name || ''),
+        subs: view === 'lat' || view === 'med' ? (A.subcortical || []).filter(x => deep.includes(x.index)) : [] });
+    },
+    /** schéma 2D d'un hémisphère sur les planches du gabarit : faces latérale, mésiale, insula, inférieure, liste des électrodes ;
+     *  o.print : disposition de la page imprimée (latérale, insula, mésiale, inférieure) ; o.compact : deux hémisphères sur la
+     *  page (étiquettes agrandies, le dessin étant réduit) */
+    implant2dHtml(els, side, o) {
+      o = o || {};
+      const A = this.implant2dTplAtlas(); if (!A || !A.hemis || !SV.BrainSheet) return '<div class="hint">Gabarit indisponible.</div>';
       const E = this.implant2dElectrodes(els).filter(e => e.hemi === side); if (!E.length) return '';
       const lobe = l => { const r = A.regions[l], m = r && A.db && A.db.regionByFamily.get(r.family); return m ? m.lobe : ''; };
       const sys = l => { const r = A.regions[l], m = r && A.db && A.db.regionByFamily.get(r.family); return m ? m.system : ''; };
-      const X = extents(side === 'L' ? A.hemis.lh : A.hemis.rh, lobe), nm = side === 'L' ? 'gauche' : 'droit', nf = side === 'L' ? 'gauche' : 'droite', pad = 14;
-      // plots d'une face : points d'entrée (cercles nommés) et plots ; o.mark : un cercle nommé par électrode au centre de ses
-      // plots sur la face (faces mésiale et insula : même marqueur, aussi lisible que les entrées de la face latérale)
-      const elecG = (V, sel, o) => {
-        o = o || {}; let g = '';
-        for (const e of E) {
-          const C = e.contacts.filter(c => sel(c, e)), ent = e.entry && o.entry !== false ? e.entry : null;
-          if (o.mark) {
-            if (!C.length) continue; const m = [0, 1, 2].map(k => C.reduce((s2, c) => s2 + c.p[k], 0) / C.length);
-            g += `<circle cx="${V.px(m)}" cy="${V.py(m)}" r="${o.re || 7}" class="ie-e"><title>${esc(e.name)} : ${C.length} plot${C.length > 1 ? 's' : ''}</title></circle><text x="${V.px(m) + 9}" y="${V.py(m) - 8}" class="ie-n">${esc(e.name)}</text>`;
-            continue;
-          }
-          if (e.oblique && o.traj !== false && e.entry && e.tip) g += `<line x1="${V.px(e.entry)}" y1="${V.py(e.entry)}" x2="${V.px(e.tip)}" y2="${V.py(e.tip)}" class="ie-traj"/>`;
-          for (const c of C) g += `<circle cx="${V.px(c.p)}" cy="${V.py(c.p)}" r="${o.r || 2.4}" class="ie-c"><title>${esc(e.name + c.k)}</title></circle>`;
-          if (ent) g += `<circle cx="${V.px(ent)}" cy="${V.py(ent)}" r="${o.re || 5.5}" class="ie-e"/>`;
-          const lp = ent || (C.length ? C[C.length - 1].p : null); if (lp) g += `<text x="${V.px(lp) + 7}" y="${V.py(lp) - 6}" class="ie-n">${esc(e.name)}</text>`;
-        }
+      const nm = side === 'L' ? 'gauche' : 'droit', nf = side === 'L' ? 'gauche' : 'droite', pad = 12;
+      // taille des étiquettes en unités du dessin (3,5 px/mm) selon la place à l'écran : une ligne, deux hémisphères, page A4
+      const kL = o.print ? 1.8 : o.compact ? 2.1 : 1, kF = o.print ? 1.5 : o.compact ? 2.3 : 1.55, kI = o.print ? 1.9 : o.compact ? 2.2 : 1.5;
+      const Vl = this.implant2dSheet(side, 'lat'), Vm = this.implant2dSheet(side, 'med'), Vi = this.implant2dSheet(side, 'ins'), Vf = this.implant2dSheet(side, 'inf');
+      if (!Vl) return '<div class="hint">Gabarit indisponible.</div>';
+      // marqueurs et étiquettes d'une vue : pts = [{ x, y, t (nom), r, tip }] ; étiquettes placées sans chevauchement
+      const marks = (V, pts, fs) => {
+        const L = placeLabels(pts, fs, V.W, V.H); let g = '';
+        pts.forEach(p => { g += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" class="ie-e"><title>${esc(p.tip || p.t)}</title></circle>`; });
+        pts.forEach((p, i) => { const l = L[i]; g += `<text x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" class="ie-n" style="font-size:${fs.toFixed(1)}px">${esc(p.t)}</text>`; });
         return g;
       };
-      // face inférieure : plots, trajectoire prolongée en dehors du cortex (bord latéral du dessin), cercle et étiquette hors du
-      // dessin ; étiquettes espacées verticalement (12 px au moins)
-      const OUT = 34;
-      const infG = (V, sel) => {
+      const deepest = C => C.reduce((m, c) => (!m || (+c.k || 0) < (+m.k || 0) ? c : m), null), outermost = C => C.reduce((m, c) => (!m || (+c.k || 0) > (+m.k || 0) ? c : m), null);
+      // face latérale : point où la trajectoire (entrée → plot le plus profond) passe sous la surface vue ; à défaut, projection
+      // de l'entrée (ou du plot le plus superficiel prolongé de 20 mm vers l'extérieur)
+      const latG = V => {
+        const pts = [];
+        for (const e of E) {
+          const dp = deepest(e.contacts), sp = outermost(e.contacts), tip = dp ? dp.p : e.tip; let ent = e.entry;
+          if (!ent && sp && dp && sp !== dp) { const d = [sp.p[0] - dp.p[0], sp.p[1] - dp.p[1], sp.p[2] - dp.p[2]], n = Math.hypot(...d) || 1; ent = sp.p.map((v, c) => v + d[c] / n * 20); }
+          if (!ent || !tip) continue; const q = V.enter(ent, tip) || V.uv(ent);
+          pts.push({ x: q[0], y: q[1], t: e.name, r: 6 * Math.sqrt(kL), tip: e.name + ' : entrée dans le cortex' + (e.target ? ' → ' + e.target : '') });
+        }
+        return marks(V, pts, 14 * kL);
+      };
+      // faces mésiale et insula : un point par électrode, le plot le plus profond de la face
+      const faceG = (V, sel) => {
+        const pts = [];
+        // vues côte à côte à la même largeur : étiquettes proportionnées à la largeur du dessin (l'insula, petite, est agrandie)
+        const kv = o.print ? kF * (V.W < 400 ? 0.85 : 1) : kF * Math.max(0.45, Math.min(1, V.W / 640));
+        for (const e of E) { const C = e.contacts.filter(c => sel(c, e)); if (!C.length) continue; const c = deepest(C), q = V.uv(c.p); pts.push({ x: q[0], y: q[1], t: e.name, r: 6.5 * Math.sqrt(kv), tip: `${e.name} : ${C.length} plot${C.length > 1 ? 's' : ''}` }); }
+        // emprise des marqueurs et de leurs étiquettes hors du dessin : le cadre de la figure est élargi d'autant
+        const fs = 16 * kv, ex = { left: 0, right: 0, top: 0, bottom: 0 };
+        for (const p of pts) { const w = fs * 0.62 * p.t.length + 1.2 * fs; ex.left = Math.max(ex.left, -(p.x - w)); ex.right = Math.max(ex.right, p.x + w - V.W); ex.top = Math.max(ex.top, -(p.y - 1.6 * fs)); ex.bottom = Math.max(ex.bottom, p.y + 1.6 * fs - V.H); }
+        faceG.ex = ex;
+        return marks(V, pts, fs);
+      };
+      // face inférieure : plots, trajectoire prolongée hors du cortex (côté latéral), cercle et étiquette hors du dessin ;
+      // étiquettes espacées verticalement (14 px au moins)
+      const OUT = 40, latR = side === 'L', fI = 13 * kI, gI = Math.max(14, fI * 1.15);
+      const infG = V => {
         const R = []; let g = '';
         for (const e of E) {
-          const C = e.contacts.filter(c => sel(c)); if (!C.length) continue;
-          const pts = C.map(c => [V.rx(c.p), V.py(c.p)]).sort((a, b) => a[0] - b[0]), a = pts[0], b = pts[pts.length - 1], xo = V.lm.lat + OUT;
-          const yo = Math.abs(b[0] - a[0]) > 4 ? b[1] + (b[1] - a[1]) / (b[0] - a[0]) * (xo - b[0]) : b[1];
-          R.push({ e, pts, a, xo, yo: Math.max(4, Math.min(V.H - 4, yo)) });
+          const pts = e.contacts.map(c => V.uv(c.p)).sort((a, b) => latR ? a[0] - b[0] : b[0] - a[0]); if (!pts.length) continue;
+          const a = pts[0], b = pts[pts.length - 1], xo = latR ? V.W + OUT : -OUT, yo = Math.abs(b[0] - a[0]) > 4 ? b[1] + (b[1] - a[1]) / (b[0] - a[0]) * (xo - b[0]) : b[1];
+          R.push({ e, pts, a, xo, yo: Math.max(6, Math.min(V.H - 6, yo)) });
         }
-        R.sort((p, q) => p.yo - q.yo); for (let k = 1; k < R.length; k++) if (R[k].yo - R[k - 1].yo < 12) R[k].yo = R[k - 1].yo + 12;
+        R.sort((p, q) => p.yo - q.yo); for (let k = 1; k < R.length; k++) if (R[k].yo - R[k - 1].yo < gI) R[k].yo = R[k - 1].yo + gI;
         for (const r of R) {
-          g += `<line x1="${V.fx(r.a[0])}" y1="${r.a[1]}" x2="${V.fx(r.xo)}" y2="${r.yo}" class="ie-out"/>`;
-          for (const [x, y] of r.pts) g += `<circle cx="${V.fx(x)}" cy="${y}" r="2.4" class="ie-c"/>`;
-          g += `<circle cx="${V.fx(r.xo)}" cy="${r.yo}" r="5" class="ie-e"/><text x="${V.fx(r.xo + (V.mirror ? -8 : 8))}" y="${r.yo + 4}" class="ie-n"${V.mirror ? ' text-anchor="end"' : ''}>${esc(r.e.name)}</text>`;
+          g += `<line x1="${r.a[0].toFixed(1)}" y1="${r.a[1].toFixed(1)}" x2="${r.xo.toFixed(1)}" y2="${r.yo.toFixed(1)}" class="ie-out"/>`;
+          for (const [x, y] of r.pts) g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" class="ie-c"/>`;
+          g += `<circle cx="${r.xo.toFixed(1)}" cy="${r.yo.toFixed(1)}" r="5" class="ie-e"/><text x="${(r.xo + (latR ? 8 : -8)).toFixed(1)}" y="${(r.yo + 4).toFixed(1)}" class="ie-n" style="font-size:${fI.toFixed(1)}px"${latR ? '' : ' text-anchor="end"'}>${esc(r.e.name)}</text>`;
         }
         return g;
       };
-      const fig = (V, inner, cls, title, o) => {
-        o = o || {}; const padL = pad + (o.left || 0), padR = pad + (o.right || 0), bgT = V.mirror ? ` transform="translate(${V.W} 0) scale(-1 1)"` : '';
-        return `<figure class="i2d ${cls}"><svg viewBox="${-padL} ${-pad} ${V.W + padL + padR} ${V.H + 2 * pad}" preserveAspectRatio="xMidYMid meet" role="img"><title>${esc(title)}</title><g${bgT}>${o.under || ''}<path d="${V.d}" class="i2d-bg"/>${o.over || ''}</g>${inner}</svg></figure>`;
+      const sheet = V => { const P = V.paths; return `${P.ghost ? `<path d="${P.ghost}" class="i2d-ghost"/>` : ''}${(P.deep || []).map(d => `<path d="${d.d}" class="i2d-deep ${/Amygdala/.test(d.name) ? 'i2d-amy' : 'i2d-hip'}"/>`).join('')}${P.pro ? `<path d="${P.pro}" class="i2d-pro"/>` : ''}${P.sulci ? `<path d="${P.sulci}" class="i2d-sul"/>` : ''}${P.fis ? `<path d="${P.fis}" class="i2d-fis"/>` : ''}${P.wall ? `<path d="${P.wall}" class="i2d-wall"/>` : ''}${P.ins ? `<path d="${P.ins}" class="i2d-sul"/>` : ''}${P.outline ? `<path d="${P.outline}" class="i2d-out"/>` : ''}`; };
+      const fig = (V, inner, cls, title, ex) => {
+        ex = ex || {}; const padL = pad + (ex.left || 0), padR = pad + (ex.right || 0), padT = pad + (ex.top || 0), padB = pad + (ex.bottom || 0);
+        return `<figure class="i2d ${cls}"><svg viewBox="${-padL} ${-padT} ${V.W + padL + padR} ${V.H + padT + padB}" preserveAspectRatio="xMidYMid meet" role="img"><title>${esc(title)}</title><g class="i2d-sheet">${sheet(V)}</g>${inner}</svg></figure>`;
       };
-      const Vt = sheetView('tal', side, X), Vl = sheetView('lat', side, X), Vm = sheetView('med', side, X), Vi = sheetView('ins', side, X), Vf = sheetView('inf', side, X);
       const MED = new Set(['mesial_temporal', 'prefrontal_mesial', 'posterior_medial']);
       const isIns = c => lobe(c.label) === 'insula', med = c => !isIns(c) && (Math.abs(c.p[0]) < 20 || MED.has(sys(c.label)) || lobe(c.label) === 'cingulate');
-      // projection latérale : contour de la face latérale de la planche ; planche de Talairach recalée en lignes d'épaisseur
-      // constante (sillons de la face latérale en noir ; insula avec ses sillons, gyrus droit et repères de la face mésiale en
-      // gris) ; silhouettes de l'amygdale et de l'hippocampe du gabarit en bleu
-      const under = `${deepPaths(side, Vt)}<path d="${Vt.dg}" class="i2d-dg"/><path d="${Vt.dgs}" class="i2d-gl"/>`, over = `<path d="${Vt.ds}" class="i2d-bl"/>`;
-      const tal = fig(Vt, elecG(Vt, () => true), 'tal', `Hémisphère ${nm}, projection latérale (planche de Talairach)`, { under, over });
-      const lat = fig(Vl, elecG(Vl, c => !med(c) && !isIns(c), { traj: false, r: 3.6, re: 7 }), 'lat', `Face latérale ${nf} : entrées, plots de la convexité`);
-      const mes = fig(Vm, elecG(Vm, med, { mark: true }), 'med', `Face mésiale ${nf} (en miroir) : électrodes atteignant les régions mésiales, ou à moins de 20 mm de la ligne médiane`);
-      const ins = fig(Vi, elecG(Vi, isIns, { mark: true }), 'ins', `Insula ${nf} (opercules retirés)`);
-      const inf = fig(Vf, infG(Vf, () => true), 'inf', `Face inférieure ${nf} : toutes les électrodes, vues d’en bas`, side === 'R' ? { left: 70 } : { right: 70 });
+      const lat = fig(Vl, latG(Vl), 'lat big', `Face latérale ${nf} : entrée des électrodes dans le cortex ; amygdale et hippocampe en transparence`);
+      const mes = fig(Vm, faceG(Vm, med), 'med', `Face mésiale ${nf} (en miroir) : plot le plus profond des électrodes atteignant les régions mésiales, ou à moins de 20 mm de la ligne médiane`);
+      const insG = faceG(Vi, isIns), insX = faceG.ex, ins = fig(Vi, insG, 'ins', `Insula ${nf} (opercules retirés) : plot insulaire le plus profond`, insX);
+      const inf = fig(Vf, infG(Vf), 'inf', `Face inférieure ${nf} : toutes les électrodes, vues d’en bas`, latR ? { right: 40 + 4 * fI } : { left: 40 + 4 * fI });
+      if (o.print) return `<div class="i2d-hemi s${side} i2d-print"><div class="ipg"><div class="ipg-lat">${lat}</div><div class="ipg-ins">${ins}</div><div class="ipg-med">${mes}</div><div class="ipg-inf">${inf}</div></div></div>`;
       // liste : nom, cible profonde – cible externe (sans le nombre de plots)
       const sfx = side === 'L' ? / (G|L)$/ : / (D|R)$/, clean = l => (!l || /^[—–-]$/.test(l) ? '' : l.replace(sfx, ''));
       const tgt = e => { const t = clean(e.target), o = clean(e.outer); return o && o !== t ? (t ? t + ' – ' + o : o) : t; };
       const tab = `<div class="i2d-t">${E.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true })).map(e => `<span class="i2d-e" title="${esc((e.oblique ? 'oblique · ' : '') + (e.length ? Math.round(e.length) + ' mm' : ''))}"><b>${esc(e.name)}</b>${e.oblique ? '<span class="muted"> ⟋</span>' : ''} : ${esc(tgt(e))}</span>`).join('')}</div>`;
-      return `<div class="i2d-hemi s${side}"><div class="i2d-h"><span class="pr-sidebadge pr-side${side}">${side === 'L' ? 'G' : 'D'}</span> ${side === 'L' ? 'Hémisphère GAUCHE' : 'Hémisphère DROIT'} <span class="muted">${E.length} électrode${E.length > 1 ? 's' : ''}</span></div><div class="i2d-grid">${tal}<div class="i2d-faces">${lat}${mes}${ins}${inf}</div></div>${tab}</div>`;
+      return `<div class="i2d-hemi s${side}"><div class="i2d-h"><span class="pr-sidebadge pr-side${side}">${side === 'L' ? 'G' : 'D'}</span> ${side === 'L' ? 'Hémisphère GAUCHE' : 'Hémisphère DROIT'} <span class="muted">${E.length} électrode${E.length > 1 ? 's' : ''}</span></div><div class="i2d-grid">${lat}<div class="i2d-faces">${mes}${ins}${inf}</div></div>${tab}</div>`;
     },
   };
   Object.assign(SV.app, M);

@@ -8,7 +8,8 @@
  *     langage) + structures mésiales (amygdale, hippocampe, parahippocampe) ;
  *   - résection antéro-mésiale (Spencer) : pôle, T2–T3 antérieurs en partie, structures mésiales ;
  *   - amygdalo-hippocampectomie sélective : amygdale, hippocampe, cortex entorhinal / parahippocampique antérieur ;
- *   - sur mesure : ZE des hypothèses retenues, lésion déclarée, ou régions choisies ;
+ *   - sur mesure : ZE des hypothèses retenues, lésion déclarée, régions choisies, ou volume de résection dessiné au pinceau 3D
+ *     (v3.6.0 : régions VEP touchées d'après le recouvrement du volume et de la parcellation du patient) ;
  *   - v2.4.0 — déconnexions : étendue « disc » (région déconnectée, laissée en place ; peinte en violet) :
  *     hémisphérotomie (Delalande 1992, 2007 ; Villemure et Mascott 1995) : tout le cortex de l'hémisphère déconnecté ;
  *     résection temporale + déconnexion pariéto-occipitale (déconnexion temporo-pariéto-occipitale, Daniel et al. 2007) :
@@ -47,6 +48,7 @@
     ez: { fr: 'résection sur mesure : ZE retenue', type: 'resection', custom: 'ez', note: () => 'régions de la zone épileptogène des hypothèses retenues' },
     lesion: { fr: 'lésionectomie', type: 'resection', custom: 'lesion', note: () => 'régions de la lésion déclarée' },
     custom: { fr: 'sur mesure (régions choisies)', type: 'resection', custom: 'manual', note: () => '' },
+    volume: { fr: 'sur mesure (volume de résection dessiné)', type: 'resection', custom: 'volume', note: () => 'régions VEP touchées par le volume dessiné (emportée au-delà de la moitié, en partie sinon)' },
   };
   const COL = { res: [220, 62, 62, 0.92], part: [240, 150, 70, 0.8], disc: [150, 95, 205, 0.85], ezIn: [140, 20, 50, 0.95], ezOut: [78, 168, 255, 0.95] };
 
@@ -57,7 +59,7 @@
       const T = TEMPLATES[key], d = this.dossier, A = this.atlas; if (!T) return { regions: [], extent: {} };
       if (T.custom === 'ez') { const R = [...new Set((ctx && ctx.hyps || []).flatMap(H => H.ez))].filter(r => !side || A.hemiOf[r] === side); return { regions: R, extent: {} }; }
       if (T.custom === 'lesion') { const R = S.lesionRegions(d).filter(r => !side || A.hemiOf[r] === side); return { regions: R, extent: {} }; }
-      if (T.custom === 'manual') return { regions: (ctx && ctx.regions) || [], extent: (ctx && ctx.extent) || {} };
+      if (T.custom === 'manual' || T.custom === 'volume') return { regions: (ctx && ctx.regions) || [], extent: (ctx && ctx.extent) || {} };
       const dominant = (d.patient.dominant || 'L') === side || d.patient.dominant === 'B', regions = [], extent = {};
       for (const [fam, e] of T.fams(dominant)) { if (!e) continue; const r = A.idx(fam, side); if (!r) continue; regions.push(r); if (e === 'disc' || e < 1) extent[r] = e; }
       return { regions, extent };
@@ -103,7 +105,7 @@
     async mountSurgerySlices(host, o) {
       const d = this.dossier, ref = d && S.refImaging(d); if (!host || !d) return;
       if (!ref) { host.innerHTML = '<div class="hint" style="padding:24px">Coupes : importez le T1 du patient (écran Imagerie).</div>'; return; }
-      const p = o.proc || null, reg = im => !!(im && im.coreg && im.coreg.T), A = this.patientAnat;
+      const p = o.proc || null, reg = im => !!im && S.isRegistered(d, im), A = this.patientAnat;
       const cands = p ? d.imaging.filter(im => im !== ref && !im.derived && ['T1', 'T1c', 'T2', 'FLAIR', 'other'].includes(im.modality)).sort((a, b) => (['postop', 'followup'].includes(b.timepoint) - ['postop', 'followup'].includes(a.timepoint)) || String(b.date).localeCompare(String(a.date))) : [];
       const post = p && p.postopImagingId && S.byId(d.imaging, p.postopImagingId);
       this._slvSurg = { regions: o.regions || [], extent: o.extent || {}, hyps: o.hyps || [], proc: p }; this._slvForce = o.key; this._slvForceHost = host;
@@ -146,7 +148,7 @@
       const box = h('div', 'surg-ed');
       const side0 = obj.side || (list.length ? A.hemiOf[list[0]] : (hyps.find(H => H.side === 'L' || H.side === 'R') || {}).side) || '';
       box.innerHTML = `<div class="form row4"><label class="span2">Intervention <select class="tpl"><option value="">—</option>${Object.entries(TEMPLATES).map(([k, T]) => `<option value="${k}"${obj.template === k ? ' selected' : ''}>${esc(T.fr)}</option>`).join('')}</select></label><label>Côté <select class="side"><option value="">—</option><option value="L"${side0 === 'L' ? ' selected' : ''}>gauche</option><option value="R"${side0 === 'R' ? ' selected' : ''}>droit</option></select></label><label>&nbsp;<span class="btnrow"><button class="mini-btn show3d" title="vue 3D manipulable (tourner, zoomer) dans une fenêtre">⟲ vue 3D</button><button class="mini-btn redraw" title="recalculer les vues">↻ vues</button></span></label></div>
-        <div class="surg-note small muted"></div><div class="surg-wrap"><div class="surg-regs"><span class="lbl">Régions réséquées ou déconnectées</span><div class="rp"></div><div class="surg-cov small"></div></div><div class="surg-viz"><div class="hint">vues : choisissez une intervention</div></div></div>
+        <div class="surg-note small muted"></div><div class="surg-wrap"><div class="surg-regs"><span class="lbl">Régions réséquées ou déconnectées</span><div class="rp"></div><div class="surg-vol"></div><div class="surg-cov small"></div></div><div class="surg-viz"><div class="hint">vues : choisissez une intervention</div></div></div>
         <div class="surg-leg small"><b>Régions cibles</b> <i style="background:rgb(220,62,62)"></i> réséquée <i style="background:rgb(240,150,70)"></i> réséquée en partie <i style="background:rgb(150,95,205)"></i> déconnectée · <b>Zone épileptogène des hypothèses</b> <i style="background:rgb(140,20,50)"></i> dans l’intervention <i style="background:rgb(78,168,255)"></i> hors intervention</div>`;
       const note = () => { const T = TEMPLATES[obj.template]; box.querySelector('.surg-note').textContent = T ? [T.note((this.dossier.patient.dominant || 'L') === (obj.side || side0)), T.ref].filter(Boolean).join(' · ') : ''; };
       const cov = () => { const c = this.surgeryCoverage(list, hyps); box.querySelector('.surg-cov').innerHTML = c.length ? c.map(x => `<div class="${x.out.length ? 'warn-t' : 'ok-t'}">${esc(x.H.title || 'hypothèse')} : ZE ${x.in.length}/${x.H.ez.length} dans la résection${x.out.length ? ' — hors : ' + x.out.map(r => esc(A.label(r))).join(', ') : ''}</div>`).join('') : '<span class="muted">aucune hypothèse avec ZE à comparer</span>'; };
@@ -159,18 +161,33 @@
         if (my !== tok) return; viz.innerHTML = imgs.map(u => `<img src="${u}">`).join('');
       };
       const rp = box.querySelector('.rp'), picker = () => { rp.innerHTML = ''; rp.appendChild(this.regionPicker(list, () => { for (const r of Object.keys(obj.extent)) if (!list.includes(+r)) delete obj.extent[r]; if (obj.template && TEMPLATES[obj.template] && !TEMPLATES[obj.template].custom) obj.template = 'custom'; box.querySelector('.tpl').value = obj.template || ''; cov(); onChange(); draw(); })); };
+      // v3.6.0 : volume de résection dessiné au pinceau 3D → régions VEP touchées (store.regionsFromOverlap)
+      const volLine = () => { const el = box.querySelector('.surg-vol'), d = this.dossier, im = obj.volumeId && S.byId(d.imaging, obj.volumeId), ok = !!(this.patientAnat && this.patientAnat.segVol);
+        el.innerHTML = im ? `<span class="small">volume dessiné « ${esc(im.label)} »${im.derived.ml != null ? ' · ' + (+im.derived.ml).toLocaleString(SV.LOC, { maximumFractionDigits: 1 }) + ' ml' : ''} · ${list.length} région${list.length > 1 ? 's' : ''} VEP touchée${list.length > 1 ? 's' : ''}</span> <button class="mini-btn" data-sv="show" title="afficher le volume dans les coupes et la vue 3D">afficher</button><button class="mini-btn" data-sv="draw" title="dessiner un nouveau volume de résection">redessiner…</button>`
+          : `<button class="mini-btn" data-sv="draw"${ok ? '' : ' disabled title="calculez d’abord l’anatomie du patient (écran Imagerie)"'} title="au lieu de choisir des régions : dessiner le volume de résection sur l’IRM, les régions VEP touchées en sont déduites">✎ dessiner le volume de résection…</button>`;
+        const sh = el.querySelector('[data-sv=show]'); if (sh) sh.onclick = () => this.volumeShow(im);
+        const dr = el.querySelector('[data-sv=draw]'); if (dr) dr.onclick = () => this.volumeBrush({ kind: 'resection', title: 'Dessiner le volume de résection', label: 'Résection prévue' + ((obj.side || side0) === 'L' ? ' gauche' : (obj.side || side0) === 'R' ? ' droite' : ''), after: async vim => {
+          const R = await this.volumeRegions(vim); if (!R) { this.toast('Régions VEP du patient indisponibles', 3000); return; }
+          list.splice(0, list.length, ...R.regions); obj.extent = R.extent; obj.volumeId = vim.id; obj.template = 'volume'; if (vim.derived.side === 'L' || vim.derived.side === 'R') obj.side = vim.derived.side;
+          box.querySelector('.tpl').value = 'volume'; box.querySelector('.side').value = obj.side || '';
+          if ('text' in obj && (!obj.text || obj._autoText === obj.text)) { obj.text = obj._autoText = this.surgeryLabel(obj); const t = box.closest('.subcard') && box.closest('.subcard').querySelector('[data-f=text]'); if (t) t.value = obj.text; }
+          note(); picker(); cov(); volLine(); onChange(); draw();
+          this.toast(`${R.regions.length} région${R.regions.length > 1 ? 's' : ''} VEP touchée${R.regions.length > 1 ? 's' : ''} par le volume (${R.rows.filter(x => x.extent === 1).length} emportée${R.rows.filter(x => x.extent === 1).length > 1 ? 's' : ''})`, 3500);
+        } }); };
       const apply = () => {
         const side = box.querySelector('.side').value, k = box.querySelector('.tpl').value; obj.template = k; obj.side = side;
-        if (k && TEMPLATES[k] && (TEMPLATES[k].custom !== 'manual')) { if (!side && !TEMPLATES[k].custom) { this.toast('Choisissez le côté'); return; } const R = this.surgeryRegions(k, side, { hyps }); list.splice(0, list.length, ...R.regions); obj.extent = R.extent; }
+        if (k !== 'volume') obj.volumeId = null;
+        if (k === 'volume' && !obj.volumeId) { volLine(); const b = box.querySelector('[data-sv=draw]'); if (b && !b.disabled) b.click(); }
+        if (k && TEMPLATES[k] && (TEMPLATES[k].custom !== 'manual' && TEMPLATES[k].custom !== 'volume')) { if (!side && !TEMPLATES[k].custom) { this.toast('Choisissez le côté'); return; } const R = this.surgeryRegions(k, side, { hyps }); list.splice(0, list.length, ...R.regions); obj.extent = R.extent; }
         if (k && 'text' in obj && (!obj.text || obj._autoText === obj.text)) { obj.text = obj._autoText = this.surgeryLabel(obj); const t = box.closest('.subcard') && box.closest('.subcard').querySelector('[data-f=text]'); if (t) t.value = obj.text; }
         if (k && 'target' in obj && (!obj.target || obj._autoText === obj.target)) { obj.target = obj._autoText = this.surgeryLabel(obj); const t = box.closest('.subcard') && box.closest('.subcard').querySelector('[data-f=target]'); if (t) t.value = obj.target; }
         if (k && kind === 'procedure' && TEMPLATES[k]) { obj.type = TEMPLATES[k].type; const t = box.closest('.subcard') && box.closest('.subcard').querySelector('[data-f=type]'); if (t) t.value = obj.type; }
-        note(); picker(); cov(); onChange(); draw();
+        note(); picker(); cov(); volLine(); onChange(); draw();
       };
       box.querySelector('.tpl').onchange = apply; box.querySelector('.side').onchange = apply;
       box.querySelector('.redraw').onclick = () => draw(true);
       box.querySelector('.show3d').onclick = () => this.openSurgery3d(this.surgeryLabel(obj) || 'Intervention', list, obj.extent, hyps, obj.side || side0);   // v5.2 : visionneuse légère, sans quitter l'écran
-      note(); picker(); cov(); if (list.length) setTimeout(draw, 50);
+      note(); picker(); cov(); volLine(); if (list.length) setTimeout(draw, 50);
       return box;
     },
   };

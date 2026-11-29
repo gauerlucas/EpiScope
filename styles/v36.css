@@ -1,0 +1,154 @@
+/* EpiScope — v3.6.0 : staff (diapositives patient plus lisibles en projection), calques, volumes, contrôle du MNI */
+
+/* ---- diapositives patient : texte plus grand, toute la page */
+.pr-doc.v36 { font-size: 19px; line-height: 1.45; }
+.pr-doc.v36 h3 { font-size: 1.15em; }
+.pr-dev.v36 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.pr-dev.v36 .pr-devg { gap: 12px; } .pr-dev.v36 .pr-devg svg { max-height: 28vh; }
+.pr-dev.v36 .pr-devg figcaption { font-size: 15px; }
+.pr-dev.v36 .pr-ms { width: auto; } .pr-dev.v36 .pr-ms td { padding: 6px 14px 6px 0; }
+.pr-dev.v36 .pr-msbar { width: 180px; }
+.pr-dev.v36 .pr-mslg { font-size: 14px; }
+
+/* facteurs de risque : pastille accolée à la question (vert = rassurant, rouge = à repérer) */
+.pr-yn { display: grid; gap: 6px; margin: 6px 0 12px; }
+.yn-row { display: flex; gap: 12px; align-items: baseline; }
+.yn-b { display: inline-block; min-width: 3.1em; text-align: center; border-radius: 999px; padding: 1px 10px; font-weight: 700; font-size: .92em; border: 1.5px solid currentColor; }
+.yn-b.ok { color: light-dark(#1f7a3d, #7fdc9d); background: light-dark(#e3f5e8, rgba(46, 160, 87, .16)); }
+.yn-b.bad { color: light-dark(#a3262f, #ff9da3); background: light-dark(#fde6e7, rgba(220, 60, 70, .16)); }
+.yn-b.unk { color: var(--muted); }
+.presentation.light .yn-b.ok { color: #1f7a3d; background: #e3f5e8; } .presentation.light .yn-b.bad { color: #a3262f; background: #fde6e7; }
+
+/* antécédents : « Pas de » en liste à puces vertes, facteurs présents en rouge */
+.ant-neg { margin: 6px 0; color: inherit; } .ant-neg > span { color: light-dark(#1f7a3d, #7fdc9d); font-weight: 700; }
+.ant-neg ul { margin: 2px 0 6px; padding-left: 0; list-style: none; }
+.ant-neg li { margin: 2px 0; padding-left: 1.4em; position: relative; }
+.ant-neg.no li::before { content: '✓'; position: absolute; left: 0; color: light-dark(#1f7a3d, #7fdc9d); font-weight: 700; }
+.ant-neg.unk > span { color: var(--muted); } .ant-neg.unk li::before { content: '?'; position: absolute; left: .2em; color: var(--muted); }
+.ant-pos li::marker { color: light-dark(#a3262f, #ff9da3); } .ant-pos b { color: light-dark(#a3262f, #ff9da3); }
+.presentation.light .ant-neg > span, .presentation.light .ant-neg.no li::before { color: #1f7a3d; } .presentation.light .ant-pos b { color: #a3262f; }
+
+/* latéralité : schéma du patient de face */
+.pr-latbox { display: flex; gap: 22px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; background: var(--bg2); }
+.pr-latfig { width: 200px; height: auto; flex: none; }
+.pr-latfig .lf-f { fill: none; stroke: currentColor; stroke-width: 2; opacity: .55; }
+.pr-latfig .lf-h { fill: light-dark(#eef1f5, rgba(255, 255, 255, .06)); stroke: currentColor; stroke-width: 1.6; opacity: .9; }
+.pr-latfig .lf-h.on { fill: #3d7fd9; stroke: #1f5bab; }
+.pr-latfig .lf-mid { stroke: currentColor; stroke-width: 1; opacity: .4; }
+.pr-latfig .lf-e { fill: light-dark(#fff, rgba(255, 255, 255, .1)); stroke: currentColor; stroke-width: 1.6; }
+.pr-latfig .lf-e.on { fill: #2e9a57; stroke: #1f7a3d; }
+.pr-latfig .lf-a { fill: none; stroke: currentColor; stroke-width: 2; opacity: .55; }
+.pr-latfig .lf-m { fill: light-dark(#fff, rgba(255, 255, 255, .1)); stroke: currentColor; stroke-width: 1.6; }
+.pr-latfig .lf-m.on { fill: #e08a2b; stroke: #b0651a; }
+.pr-latfig .lf-t { font: 700 18px var(--font, sans-serif); fill: currentColor; opacity: .7; }
+.pr-latl { display: grid; gap: 8px; }
+.pr-latr .pr-latt { font-size: .78em; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.lf-c.hand { color: #e08a2b; } .lf-c.eye { color: #2e9a57; } .lf-c.lang { color: #3d7fd9; }
+
+/* histoire de l'épilepsie : pictogrammes des tuiles */
+.pr-hx.v36 .pr-hxt { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; }
+.pr-hx.v36 .pr-hxt .pr-hxi { grid-row: span 2; color: var(--accent, #4a8fe0); margin-top: 2px; }
+.pr-hx.v36 .pr-hxg { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.pr-hx.v36 .pr-hxv { font-size: 1.12em; font-weight: 600; }
+
+/* préparation du staff : concordance par hémisphère */
+table.conc tr.conc-hemi td { background: transparent; border: none; padding: 10px 4px 4px; font-weight: 700; color: var(--accent, #4a8fe0); font-size: 1.02em; }
+
+/* galerie agrandissable du diaporama */
+.pr-lbx { position: fixed; inset: 0; z-index: 9000; background: rgba(8, 10, 14, .9); display: flex; flex-direction: column; }
+.pr-lbx-top { display: flex; gap: 10px; align-items: center; padding: 10px 16px; color: #e8ecf2; }
+.pr-lbx-t { font-weight: 600; } .pr-lbx .muted { color: #a8b0bc; }
+.pr-lbx-st { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+.pr-lbx-st.drag { cursor: grabbing; }
+.pr-lbx-st img { max-width: 94vw; max-height: 84vh; transform-origin: center; user-select: none; -webkit-user-drag: none; }
+.pr-lbx-st img.light { background: #fff; }
+.pr-lbx-nav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 44px; background: rgba(255, 255, 255, .08); color: #fff; border: none; border-radius: 10px; width: 56px; height: 80px; cursor: pointer; }
+.pr-lbx-nav.l { left: 14px; } .pr-lbx-nav.r { right: 14px; }
+.pr-esi img.esl-trace, .pr-esi img.esl-3d { cursor: zoom-in; }
+
+/* versions de recalage d'une image (étapes) */
+.im-pipe .rv-grp { display: inline-flex; gap: 0; border: 1px dashed var(--line); border-radius: 8px; padding: 1px; }
+.im-pipe button.rv.act { font-weight: 700; } .im-pipe .rv-on { color: #2e9a57; font-style: normal; font-size: .8em; } .im-pipe .rv-ok { color: #2e9a57; font-style: normal; }
+.im-pipe button.rv.oth { opacity: .6; text-decoration: line-through dotted; }
+.rv-tools { display: flex; gap: 6px; align-items: center; margin: 4px 0 2px; flex-wrap: wrap; }
+
+/* volumes */
+.vol-list { display: grid; gap: 4px; margin: 4px 0; }
+.vol-row { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; }
+.vol-row.act { border-color: var(--accent, #4a8fe0); }
+.vol-t { min-width: 0; } .vol-t .muted { white-space: normal; }
+.vol-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .35); flex: none; vertical-align: -1px; }
+.vol-ok { color: #2e9a57; font-weight: 600; font-size: .9em; }
+
+/* pinceau 3D et contrôle du MNI (fenêtres) */
+.vb-dlg { position: fixed; inset: 0; z-index: 8000; background: rgba(8, 10, 14, .55); display: flex; align-items: center; justify-content: center; }
+.vb-card { background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; width: min(1180px, 96vw); max-height: 94vh; overflow: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .4); display: grid; gap: 8px; }
+.vb-head, .vb-tools, .vb-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vb-views { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .vb-views.mq3 { grid-template-columns: repeat(3, 1fr); }
+.vb-view { display: grid; gap: 4px; } .vb-vh { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.vb-cw { position: relative; } .vb-view canvas { width: 100%; height: auto; image-rendering: pixelated; background: #000; border-radius: 6px; cursor: crosshair; touch-action: none; display: block; }
+.vb-l { position: absolute; top: 4px; color: #ffd60a; font: 700 13px sans-serif; text-shadow: 0 0 3px #000; } .vb-l.l { left: 6px; } .vb-l.r { right: 6px; }
+.vb-name { min-width: 200px; }
+.im-pipe .seg { flex-wrap: wrap; } .im-pipe .rv-grp { flex-wrap: wrap; }
+
+/* v3.6.0 — écran Imagerie sur toute la largeur ; post-traitements en onglets ; en-têtes de carte qui passent à la ligne */
+.scr-inner.wide.imaging { max-width: none; }
+.im-grid3 { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) minmax(360px, 440px); }
+.im-grid3.right-collapsed { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) 34px; }
+.im-rbody { position: sticky; top: 8px; max-height: calc(100vh - 140px); overflow: auto; padding-right: 2px; }
+.im-tabs { display: flex; width: 100%; margin-bottom: 10px; position: sticky; top: 0; z-index: 2; background: var(--bg); }
+.im-tabs button { flex: 1; white-space: nowrap; font-size: 12px; padding: 6px 4px; }
+.im-rbody .card-h { flex-wrap: wrap; row-gap: 4px; }
+.im-rbody .card-h > .muted { flex: 1 1 160px; min-width: 0; font-weight: 400; }
+.im-rbody .card { overflow-wrap: anywhere; } .im-rbody .btnrow { flex-wrap: wrap; }
+.im-rbody select { max-width: 100%; }
+@media (max-width: 1250px) { .im-grid3 { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); } .im-rbody { position: static; max-height: none; } }
+.vb-head { flex-wrap: nowrap; align-items: flex-start; } .vb-head .muted { flex: 1 1 auto; min-width: 0; }
+.vb-views { align-items: start; }
+.mq-leg { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.mq-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--line2); } .mq-sw.p { background: #9a9a9a; } .mq-sw.t { background: #d9a050; margin-left: 6px; }
+.vb-card .seg button:not(.on) { color: var(--text); }
+
+/* v3.6.0 — schéma 2D tiré des surfaces du gabarit (brain_sheet.js) : contour, sillons, mur médian au trait ; amygdale et
+   hippocampes en transparence sur la face latérale */
+.i2d .i2d-pro { fill: #1b1d21; stroke: none; }
+.i2d .i2d-ghost { fill: #8d939b; opacity: .42; stroke: none; }
+.i2d .i2d-out { fill: none; stroke: #1b1d21; stroke-width: 2.6; stroke-linejoin: round; }
+.i2d .i2d-sul { fill: none; stroke: #2b3038; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.i2d .i2d-wall { fill: none; stroke: #2b3038; stroke-width: 1.7; stroke-linejoin: round; }
+.i2d .i2d-deep { fill: #8fb8e6; fill-opacity: .32; stroke: #4f86c4; stroke-width: 1.6; stroke-opacity: .85; } .i2d .i2d-amy { fill: #b99be0; }
+.i2d-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+/* schéma 2D du staff : dessins à la hauteur de la fenêtre (un hémisphère : tout l'écran ; deux : la moitié chacun) */
+.pr-i2d { padding: 6px 10px; }
+.pr-i2d:not(.bi) .i2d-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.pr-i2d:not(.bi) .i2d.lat.big svg { max-height: calc(100vh - 290px); }
+.pr-i2d:not(.bi) .i2d-faces svg, .pr-i2d:not(.bi) .i2d-faces .i2d.inf svg { max-height: calc(50vh - 150px); }
+.pr-i2d.bi .i2d-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); gap: 8px; }
+.pr-i2d.bi .i2d-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; }
+.pr-i2d.bi .i2d.lat.big svg, .pr-i2d.bi .i2d-faces svg, .pr-i2d.bi .i2d-faces .i2d.inf svg { max-height: calc(50vh - 185px); }
+.pr-i2d.bi .i2d-hemi + .i2d-hemi { margin-top: 6px; padding-top: 6px; }
+.i2d .i2d-fis { fill: none; stroke: #1b1d21; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* pinceau 3D dans un panneau de coupes complet (v3.6.0) */
+.vb-dlg.vb2 .vb-card { width: 96vw; max-width: none; height: 92vh; max-height: none; display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px; }
+.vb2 .vb-body { flex: 1; min-height: 0; display: flex; gap: 10px; margin-top: 8px; }
+.vb2 .vb-ip { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.vb2 .vb-ip > .ip-slices { flex: 1; min-height: 0; }
+.vb2 .vb-side { width: 270px; flex: none; display: flex; flex-direction: column; gap: 9px; overflow: auto; padding: 2px 2px 2px 8px; border-left: 1px solid var(--line2); }
+.vb2 .vb-grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.vb2 .vb-target { flex-direction: column; align-items: flex-start; gap: 3px; }
+.vb2 .vb-st { padding: 6px 8px; border-radius: 8px; background: light-dark(rgba(0, 0, 0, .04), rgba(255, 255, 255, .06)); }
+.vb2 .vb-save { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.vb2 .vb-save input, .vb2 .vb-save select { width: 100%; }
+.vb2 .vb-help { margin-top: auto; line-height: 1.45; }
+.sv-slices.mode-paint canvas { touch-action: none; }
+/* couleur et opacité des volumes ; en-tête de la carte « Volumes » */
+button.vol-sw { width: 16px; height: 16px; padding: 0; cursor: pointer; border-radius: 4px; }
+.vol-pop { position: fixed; z-index: 9000; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 8px 26px rgba(0, 0, 0, .3); min-width: 210px; }
+.vol-pop .roi-cols button { width: 18px; height: 18px; }
+.vol-pop input[type=range] { width: 110px; vertical-align: middle; }
+.card-h.vol-h { flex-wrap: nowrap; }
+.vol-hint { margin: -2px 0 6px; }
+/* fenêtre du pinceau ouverte : menus de la barre d'outils des coupes (Calques, Multimodalité, réglages), fenêtres qu'ils
+   ouvrent, notifications et barre des calculs passent au-dessus (sinon cachés derrière, au bord droit) */
+body:has(.vb-dlg) :is(.ctx-menu, .modal, .sv-notice, .job-bar) { z-index: 8100; }
+body:has(.vb-dlg) .toast { z-index: 8200; }

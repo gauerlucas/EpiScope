@@ -102,6 +102,7 @@
 .i2d-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: start; }
 .i2d { --ie: #1f3a5f; } .i2d-hemi.sL .i2d { --ie: #8e1b1b; } .i2d-hemi.sR .i2d { --ie: #173f8c; }
 .i2d .ie-c { fill: var(--ie); } .i2d .ie-e { fill: var(--ie); stroke: #fff; stroke-width: 1.5; }
+.i2d .ie-tr { stroke: var(--ie); stroke-width: 3.2; stroke-opacity: 0.42; stroke-linecap: round; } .i2d .ie-tr.ob { stroke-dasharray: 7 5; }
 .i2d .ie-traj { stroke: var(--ie); stroke-width: 1.6; stroke-dasharray: 5 4; }
 .i2d .ie-n { font: 700 12px var(--font, sans-serif); fill: var(--ie); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .i2d-t { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; } .i2d-e { white-space: nowrap; } .i2d-e .mono { color: var(--muted); }

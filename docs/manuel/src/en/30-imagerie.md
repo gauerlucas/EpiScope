@@ -27,17 +27,25 @@ The first pre-operative T1 becomes the **reference image** (*reference* badge). 
 
 ### If registration fails {#si-le-recalage-echoue}
 
-Each registration is checked on the slices, with the image overlaid on the T1. If it is wrong:
+Each registration is checked on the slices, with the image overlaid on the T1. If it is wrong, the image's [[Register ▾]] menu offers the other methods (each adds a version, previous ones are kept):
 
-- [[landmarks…]]: point to the centre of the brain (and, if needed, AC, PC, a midline point) on the reference then on the image; EpiScope restarts from that position;
-- [[adjust]]: a box around the head to correct position and scale by hand (useful in children between two distant scans).
+- [[By landmarks…]]: point to the centre of the brain (and, if needed, AC, PC, a midline point) on the reference then on the image; EpiScope restarts from that position;
+- [[Adjust by hand…]]: a box around the head to correct position and scale by hand (useful in children between two distant scans).
 
 ### Fine registration, as a second step {#recalage-fin-en-second-temps}
 
 The fast registrations are enough for display and clinical orientation. When two MRIs are several years apart (growth), or to obtain **"research-grade" MNI coordinates** for a cohort study, EpiScope offers a fine registration (elastix, built in, no external software):
 
-- [[fine registration…]] on an image already registered: a new image, finely registered to the reference, is added to the record (the original image remains);
+- [[Register ▾]] › [[Precise: elastix (affine then B-spline)]] on an image already registered: a new image, finely registered to the reference, is added to the record (the original image remains);
 - [[Fine registration to MNI (elastix)…]] in the **Patient anatomy** card: 5 to 15 minutes depending on the computer, the application remains usable; the card then shows "fine MNI (research-grade)" and the share of the brain where the deformation folds (to be checked above 1 %). [[back to fast]] restores the previous transformation.
+
+### Registration versions: computed once, kept
+
+Every registration of an image is kept: the **fast** (rigid) version, the **landmark** version, the **precise** version (elastix). In the image steps they are grouped under "2 · registered"; the version in use (●) is the one used by the slices, the cavity and post-processing. Clicking another version puts it in use without recomputing anything; [[valider]] marks it as checked; [[✕ retirer cette version]] sends it to the bin without touching the others. Changing the reference image loses no registration: those made on the former reference come back if it is chosen again.
+
+### Exclusion masks: extensive lesions, cavities
+
+A large lesion (neonatal stroke, extensive polymicrogyria, heterotopia) or a cavity biases an intensity-based registration. Paint it roughly with the **3D brush** (card **Volumes**, type "exclusion mask"): it is removed from the similarity computation of the rigid, precise and fine-to-MNI registrations, and the deformation follows the neighbouring tissue there (cost-function masking).
 
 ## The patient's anatomy {#lanatomie-du-patient}
 
@@ -88,6 +96,22 @@ In the right-hand column, **Post-processing**:
 - **maps computed** elsewhere in EpiScope (SEEG epileptogenicity maps, for example).
 
 Derived images are filed under their source image, in T1 space, and added to the slice layers.
+
+The post-processing column is organised in tabs: **Anatomy · MNI** (patient anatomy, registration to MNI and its check), **Computations** (partial volume, asymmetry), **Volumes**, **Electrodes**.
+
+## Volumes and 3D brush {#volumes-et-pinceau-3d}
+
+The **Volumes** card lists the cavities, regions of interest, planned resections and exclusion masks of the record, computed once and kept. They are filed with the annotated ROIs (Multimodality › **ROIs and volumes**, and [[gérer…]]): [[afficher]] shows them in the slices and in the 3D view, as a translucent surface seen through the cortex; [[valider]], [[⋯]] to rename, export as NIfTI or GIfTI (surface, for Brainstorm, 3D Slicer…) or create an ROI of the same volume, [[✕]] (bin).
+
+Each volume has its own colour and opacity: click its swatch (ROI palette, opacity setting), for the slices as for the 3D view.
+
+[[✎ dessiner un volume…]] opens the 3D brush in full slices, with the settings of the view you came from: base image (including the registration version in use), overlays, layers, electrodes, contrast and zoom, AC-PC straightening. Left click: paint; wheel: next slice; right click: move the view. Roughly paint the region on one slice; the orthogonal slices then pass through the centre of the drawing, which appears there as a thick line: paint the same region there. The brush only keeps the segmented grey and white matter of the hemisphere where most of the stroke lies (no CSF, no sulci), so both sides can be drawn in the same window. [[Calculer le volume]] builds the volume defined by the drawings, within that tissue, without jumping across a sulcus into the neighbouring lobe. Then the brush and the eraser edit the volume itself ("the brush edits: the volume") without recomputing everything; [[↶ annuler]] (or Ctrl+Z) undoes the last stroke. Save it as a region of interest, a planned resection (prior for cavity segmentation) or an exclusion mask.
+
+A resection proposed at the staff meeting can be drawn too: in the proposed procedure, [[✎ dessiner le volume de résection…]] replaces the choice of regions; the VEP regions it touches are deduced from it (removed beyond half of the region, partly otherwise).
+
+## Checking the registration to MNI {#controle-du-recalage-dans-le-mni}
+
+The **Registration to MNI** card opens a visual check: three slices of the patient's T1, with the template outlines carried by the transformation (red: brain and ventricle borders; yellow: grey / white matter interface), a checkerboard (grey squares: patient; amber squares: template; adjustable square size), and the tissue overlap (Dice) of the fast and fine versions. The outlines must follow the patient's anatomy; [[valider]] keeps the decision with the transformation.
 
 ??? plus
     The methods (MeshNet network, VEP parcellation, mutual-information registration, partial volume correction, robust z for asymmetry) are described in [Methods: imaging](@m-imagerie).

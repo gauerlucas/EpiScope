@@ -202,21 +202,52 @@
   }
   /** patient → MNI 2009b : T1 conformé du patient + segmentation (cerveau = étiquettes > 0, dilaté 2 mm) ; gabarit : T1 2009b
    *  1 mm + segmentation du gabarit (2 mm, rééchantillonnée) */
-  async function registerMNI(wasmGzB64, patT1, patSeg, tplT1, tplSeg, progress) {
+  async function registerMNI(wasmGzB64, patT1, patSeg, tplT1, tplSeg, o, progress) {
+    if (typeof o === 'function') { progress = o; o = null; } o = o || {};
     const mP = dilate(patSeg.data, patSeg.dims, 2), tl = resampleLabels(tplSeg, tplT1), mT = dilate(tl, tplT1.dims, 2);
     const mPonT1 = sameGrid(patSeg, patT1) ? mP : resampleLabels({ affine: patSeg.affine, dims: patSeg.dims, data: mP }, patT1);
-    return register(wasmGzB64, patT1, mPonT1, tplT1, mT, 'mni', {}, progress);
+    // v3.6.0 : masques d'exclusion (lésion étendue, cavité) : retirés du patient et, portés par l'affine rapide, du gabarit —
+    // les deux images y valent 0 : la déformation y est interpolée depuis le tissu voisin (masquage de la fonction de coût)
+    let nx = 0;
+    if (o.exclude) { const e = sameGrid(o.exclude, patT1) ? o.exclude.data : resampleLabels(o.exclude, patT1); for (let i = 0; i < e.length; i++) if (e[i] && mPonT1[i]) { mPonT1[i] = 0; nx++; } }
+    if (o.excludeT) { const e = sameGrid(o.excludeT, tplT1) ? o.excludeT.data : resampleLabels(o.excludeT, tplT1); for (let i = 0; i < e.length; i++) if (e[i]) mT[i] = 0; }
+    const r = await register(wasmGzB64, patT1, mPonT1, tplT1, mT, 'mni', {}, progress); if (nx) r.excluded = nx; return r;
   }
   /** deux images du patient (années d'écart, croissance, post-opératoire) : référence conformée (fixe) et image déjà portée sur
    *  la même grille par le rigide (mobile) ; masque = cerveau segmenté de la référence dilaté de 6 mm (cerveau, LCR, table interne :
    *  la déformation suit le cerveau, pas le scalp ni le cou), appliqué aux deux images (le rigide les a déjà superposées : un
    *  masque d'un seul côté opposerait un cerveau seul à une tête entière) ; sans segmentation, images entières */
   async function registerCoreg(wasmGzB64, fixed, fixedSeg, moving, o, progress) {
-    let mF = null;
+    o = o || {}; let mF = null;
     if (fixedSeg) { const m = dilate(fixedSeg.data, fixedSeg.dims, 6); mF = sameGrid(fixedSeg, fixed) ? m : resampleLabels({ affine: fixedSeg.affine, dims: fixedSeg.dims, data: m }, fixed); }
-    return register(wasmGzB64, fixed, mF, moving, mF && sameGrid(fixed, moving) ? mF : null, 'coreg', o || {}, progress);
+    // v3.6.0 : région exclue (cavité de résection grossière, dilatée de o.excludeMm voxels de la grille fixe, 5 par défaut) :
+    // retirée du masque des deux images — la déformation ne cherche pas à combler la cavité ni à y attirer le cortex voisin
+    if (o.exclude) {
+      const ex = sameGrid(o.exclude, fixed) ? o.exclude.data : resampleLabels(o.exclude, fixed), exD = dilate(ex, fixed.dims, o.excludeMm == null ? 5 : o.excludeMm);
+      if (!mF) mF = new Uint8Array(exD.length).fill(1); let nx = 0; for (let i = 0; i < exD.length; i++) if (exD[i] && mF[i]) { mF[i] = 0; nx++; }
+      o = Object.assign({}, o, { excluded: nx }); delete o.exclude;
+    }
+    const r = await register(wasmGzB64, fixed, mF, moving, mF && sameGrid(fixed, moving) ? mF : null, 'coreg', o, progress);
+    if (o.excluded != null) r.excluded = o.excluded;
+    return r;
+  }
+  /** v3.6.0 : image mobile entière (non masquée) rééchantillonnée sur la grille fixe par la transformation (monde RAS fixe →
+   *  mobile) — elastix rend l'image masquée (zéros hors du masque et dans les régions exclues) ; trilinéaire, 0 dehors */
+  function resampleTpo(tpoPacked, moving, fixedGrid, progress) {
+    const f = compile(unpack(tpoPacked)), [nx, ny, nz] = fixedGrid.dims, A = Array.from(fixedGrid.affine), Mi = inv4(Array.from(moving.affine)), [mx, my, mz] = moving.dims, d = moving.data, out = new Float32Array(nx * ny * nz), s = moving.slope || 1, b = moving.inter || 0;
+    const at = (i, j, k) => d[i + mx * (j + my * k)];
+    for (let k = 0; k < nz; k++) { if (progress && k % 16 === 0) progress({ fraction: k / nz, message: 'image recalée entière' });
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const p = [A[0] * i + A[1] * j + A[2] * k + A[3], A[4] * i + A[5] * j + A[6] * k + A[7], A[8] * i + A[9] * j + A[10] * k + A[11]], q = f(p);
+        const u = Mi[0] * q[0] + Mi[1] * q[1] + Mi[2] * q[2] + Mi[3], v = Mi[4] * q[0] + Mi[5] * q[1] + Mi[6] * q[2] + Mi[7], w = Mi[8] * q[0] + Mi[9] * q[1] + Mi[10] * q[2] + Mi[11];
+        const i0 = Math.floor(u), j0 = Math.floor(v), k0 = Math.floor(w); if (i0 < 0 || j0 < 0 || k0 < 0 || i0 >= mx - 1 || j0 >= my - 1 || k0 >= mz - 1) continue;
+        const fu = u - i0, fv = v - j0, fw = w - k0;
+        const c00 = at(i0, j0, k0) * (1 - fu) + at(i0 + 1, j0, k0) * fu, c10 = at(i0, j0 + 1, k0) * (1 - fu) + at(i0 + 1, j0 + 1, k0) * fu, c01 = at(i0, j0, k0 + 1) * (1 - fu) + at(i0 + 1, j0, k0 + 1) * fu, c11 = at(i0, j0 + 1, k0 + 1) * (1 - fu) + at(i0 + 1, j0 + 1, k0 + 1) * fu;
+        out[i + nx * (j + ny * k)] = ((c00 * (1 - fv) + c10 * fv) * (1 - fw) + (c01 * (1 - fv) + c11 * fv) * fw) * s + b;
+      } }
+    return { dims: [nx, ny, nz], affine: A, pixdim: [0, 1, 2].map(c => Math.hypot(A[c], A[4 + c], A[8 + c])), data: out, slope: 1, inter: 0 };
   }
   const sameGrid = (a, b) => a.dims.join() === b.dims.join() && Array.from(a.affine).every((v, i) => Math.abs(v - b.affine[i]) < 1e-4);
 
-  SV.Elastix = { MAPS_CHANGES, maps, itkImage, fromItk, dilate, resampleLabels, compile, compileLPS, inverse, jacobian, pack, unpack, register, registerMNI, registerCoreg, wasmBinary };
+  SV.Elastix = { resampleTpo, MAPS_CHANGES, maps, itkImage, fromItk, dilate, resampleLabels, compile, compileLPS, inverse, jacobian, pack, unpack, register, registerMNI, registerCoreg, wasmBinary };
 });

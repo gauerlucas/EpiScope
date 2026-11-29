@@ -48,7 +48,7 @@
       const szs = S.seizuresOfExploration(d, ex.id), on = this.onsetSummary(ex), nReal = ex.electrodes.filter(e => e.real).length, I = ex.inter || {};
       const stS = ex.stims.filter(s => s.sz).length, stC = ex.stims.filter(s => s.clin).length, stA = ex.stims.filter(s => s.ad && !s.sz).length, stF = ex.stims.filter(s => s.clin && Q.clinTypeOf(s) === 'func').length, stJ = stC - stF;
       const todo = (ok, txt, view) => `<div class="todo ${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span> ${txt}${view ? ` <a href="#" data-go="${view}">${ok ? 'voir' : 'compléter'} →</a>` : ''}</div>`;
-      box.innerHTML = `<div class="scr-inner wide"><div class="view-head"><h3>Rapport SEEG · ${esc(ex.label)}</h3><span class="muted">la synthèse se prépare ici ; le compte rendu reprend toutes les étapes de la SEEG</span><span class="spacer"></span><button class="primary" id="srGen">Générer le rapport SEEG</button></div>
+      box.innerHTML = `<div class="scr-inner wide"><div class="view-head"><h3>Rapport SEEG · ${esc(ex.label)}</h3><span class="muted">la synthèse se prépare ici ; le compte rendu reprend toutes les étapes de la SEEG</span><span class="spacer"></span>${this.implantPrint ? '<button id="srI2d" title="pages A4 (une par hémisphère) : schéma d’implantation 2D réalisé et tableau des électrodes, à distribuer">⎙ Imprimer le schéma 2D</button>' : ''}<button class="primary" id="srGen">Générer le rapport SEEG</button></div>
         <div class="sr-grid">
           <div class="card"><div class="card-h">Données recueillies</div>
             ${todo(ex.electrodes.length, `${ex.electrodes.length} électrode${ex.electrodes.length > 1 ? 's' : ''}${nReal ? ` dont ${nReal} localisée${nReal > 1 ? 's' : ''} sur le scanner` : ' (aucune localisée)'}`, nReal ? 'loc' : 'loc')}
@@ -74,6 +74,7 @@
       box.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); this.go({ stage: st.key, view: a.dataset.go }); });
       box.querySelectorAll('[data-sug]').forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.sug, t = this.seegSuggest(ex, k), ta = box.querySelector(`textarea[data-f="${k}"]`); if (!t) { this.toast('Pas assez de données pour proposer cette rubrique', 3000); return; } if (ta.value.trim() && !confirm('Remplacer le texte de la rubrique par la proposition ?')) return; ta.value = t; Rp[k] = t; ta.dispatchEvent(new Event('input')); this.touch('exploration', ex.id, 'rapport SEEG'); });
       $('srGen').onclick = () => this.seegReportDialog(ex);
+      if ($('srI2d')) $('srI2d').onclick = () => this.implantPrint(ex);
       Rp.ezRegions = Rp.ezRegions || []; Rp.propRegions = Rp.propRegions || [];
       const zt = () => this.touch('exploration', ex.id, 'zones du rapport SEEG');
       const drawZ = () => { for (const [id, L] of [['srEz', Rp.ezRegions], ['srProp', Rp.propRegions]]) { const a = $(id); if (!a) continue; a.innerHTML = ''; a.appendChild(this.regionPicker(L, () => { zt(); a.closest('.sr-row').classList.toggle('ok', L.length > 0); })); a.closest('.sr-row').classList.toggle('ok', L.length > 0); } };

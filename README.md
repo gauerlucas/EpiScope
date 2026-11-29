@@ -17,7 +17,7 @@ The first idea behind this app was sketched as a <a href="https://github.com/Rom
 - **Follow the patient through the surgical pathway.** One record from the history to follow-up: phase 1 video-EEG, multidisciplinary meetings, SEEG, surgery, outcome (Engel, ILAE).
 - **Combine the modalities.** MRI, CT and PET registered and segmented in the browser, real electrode contacts located on the CT, scalp EEG (spikes, source imaging, sleep stages) and SEEG (planning, seizures, quantification, direct cortical stimulations and thermoablation) on the same 3D brain.
 - **Prepare and present the meeting.** Staff slides, printable reports, annotated captures.
-- - **All multimodal data in one common space.** Everything (imaging, electrodes, source localization, semiology, lesions...) is normalized to MNI space, ready for future research.
+- **All multimodal data in one common space.** Everything (imaging, electrodes, source localization, semiology, lesions...) is normalized to MNI space, ready for future research.
 
 ## Principles
 
@@ -41,4 +41,4 @@ Details (manual, tests, translations) are in the help and in `tools/`.
 
 Code under the [MIT licence](LICENSE). Embedded components keep their own licences; the SpikeNet weights are CC BY-NC 4.0, so `EpiScope.html` cannot be used commercially. The legal notice (⋯ › *Legal notice*) and *Credits and sources* in the app list the licences and the original papers of the published methods EpiScope re-implements: please cite them when you use the corresponding results.
 
-Gauer L. EpiScope — Visualize seizures, version 3.5.0 [software]. 2026. ORCID 0000-0001-8250-1455.
+Gauer L. EpiScope — Visualize seizures, version 3.6.0 [software]. 2026. ORCID 0000-0001-8250-1455.

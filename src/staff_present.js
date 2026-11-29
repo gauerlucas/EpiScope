@@ -21,6 +21,25 @@
   const ROLE = () => (SV.SeegFlow && SV.SeegFlow.ROLE_COL) || { onset: '#e5484d', early: '#f2994a', late: '#e8d44d' };
   const P1_EEG = [['background', 'Rythme de fond'], ['interictal', 'Intercritique'], ['ictal', 'Critique'], ['postictal', 'Post-critique'], ['conclusion', 'Conclusion']];
 
+  /** v3.6.0 — pictogramme d'une tuile de l'histoire de l'épilepsie (trait, 24 × 24), choisi par le libellé ; l'horaire suit la
+   *  valeur (lune : sommeil, soleil : veille) */
+  const HXI = (d) => `<svg class="pr-hxi" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const HX_ICONS = {
+    onset: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12.5v4M10 14.5h4"/>',
+    mode: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    etio: '<path d="M8 3c0 6 8 6 8 12s-8 6-8 6M16 3c0 6-8 6-8 12s8 6 8 6"/><path d="M9 7h6M9 17h6M10.5 12h3"/>',
+    contact: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/><path d="M17.5 4.5l3-1.5M18.5 8h3M17.5 11.5l3 1.5"/>',
+    dur: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
+    sleep: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    wake: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    gtc: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+    free: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.5 14.5l2.5 2.5 4.5-5"/>',
+    trig: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  };
+  function hxIcon(l, v) {
+    const k = /Premières/.test(l) ? 'onset' : /Mode de début/.test(l) ? 'mode' : /Étiologie/.test(l) ? 'etio' : /contact/.test(l) ? 'contact' : /Durée/.test(l) ? 'dur' : /Horaire/.test(l) ? (/veille|éveil|jour/i.test(v || '') && !/sommeil/i.test(v || '') ? 'wake' : 'sleep') : /tonico/.test(l) ? 'gtc' : /sans crise/.test(l) ? 'free' : /déclenchants/.test(l) ? 'trig' : '';
+    return k ? HXI(HX_ICONS[k]) : '';
+  }
   const M = {
     // ================================================================ ouverture, fermeture
     openPresentation(m) {
@@ -186,6 +205,26 @@
       if (then) setTimeout(then, 300);   // ex. ouvrir le tracé à l'instant montré (recReview)
       this.showPresentBack();
     },
+    /** v3.6.0 — galerie agrandissable par-dessus la présentation : items = [{ src, title, light }], i = image de départ ;
+     *  molette ou + / − : zoom autour du curseur, glisser : déplacer, ← → : image précédente / suivante, Échap ou clic hors de
+     *  l'image : fermer (les touches ne font pas défiler les diapositives tant que la galerie est ouverte) */
+    presentZoomGallery(items, i) {
+      if (!items || !items.length) return; const host = $('presentation') || document.body;
+      const box = h('div', 'pr-lbx', `<div class="pr-lbx-top"><span class="pr-lbx-t"></span><span class="spacer"></span><span class="muted small">molette : zoom · glisser : déplacer · ← → : image suivante · Échap : fermer</span><button class="pr-btn" data-a="z0" title="taille d’origine">1:1</button><button class="pr-btn" data-a="x" title="fermer">✕</button></div><div class="pr-lbx-st"><img alt=""></div>${items.length > 1 ? '<button class="pr-lbx-nav l" data-a="p">‹</button><button class="pr-lbx-nav r" data-a="n">›</button>' : ''}`);
+      host.appendChild(box); const st = box.querySelector('.pr-lbx-st'), img = st.querySelector('img'); let k = i || 0, z = 1, tx = 0, ty = 0;
+      const apply = () => { img.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; };
+      const fit = () => { z = 1; tx = 0; ty = 0; apply(); };
+      const show = () => { const it = items[k]; img.src = it.src; img.classList.toggle('light', !!it.light); box.querySelector('.pr-lbx-t').textContent = (items.length > 1 ? `${k + 1} / ${items.length} · ` : '') + (it.title || ''); fit(); };
+      const close = () => { box.remove(); window.removeEventListener('keydown', key, true); };
+      const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') { k = (k + 1) % items.length; show(); } else if (e.key === 'ArrowLeft') { k = (k - 1 + items.length) % items.length; show(); } else if (e.key === '+' || e.key === '=') { z = Math.min(12, z * 1.25); apply(); } else if (e.key === '-') { z = Math.max(0.5, z / 1.25); apply(); } else return; e.preventDefault(); e.stopPropagation(); };
+      window.addEventListener('keydown', key, true);
+      st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(), cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2, f = e.deltaY < 0 ? 1.2 : 1 / 1.2, z2 = Math.max(0.5, Math.min(12, z * f)); tx = cx - (cx - tx) * z2 / z; ty = cy - (cy - ty) * z2 / z; z = z2; apply(); }, { passive: false });
+      let drag = null; st.onpointerdown = e => { drag = { x: e.clientX - tx, y: e.clientY - ty }; st.setPointerCapture(e.pointerId); st.classList.add('drag'); };
+      st.onpointermove = e => { if (!drag) return; tx = e.clientX - drag.x; ty = e.clientY - drag.y; apply(); };
+      st.onpointerup = () => { drag = null; st.classList.remove('drag'); };
+      box.onclick = e => { const a = e.target.closest('[data-a]'); if (a) { if (a.dataset.a === 'x') close(); else if (a.dataset.a === 'z0') fit(); else if (a.dataset.a === 'n') { k = (k + 1) % items.length; show(); } else if (a.dataset.a === 'p') { k = (k - 1 + items.length) % items.length; show(); } return; } if (e.target === box) close(); };
+      show();
+    },
     /** v5.1 — crise revue depuis le diaporama : vidéo liée (calée sur la frise) et tracé de la crise (barre de lecture) ouverts d'office */
     presentReviewMedia() {
       if (!this.ui.present) return;
@@ -324,9 +363,12 @@
       const bar = r => { if (r.lo == null && r.hi == null) return ''; const mx = Math.max(r.hi * 1.6, (r.x || 0) * 1.1, 6), pc = v => Math.max(0, Math.min(100, 100 * v / mx)); return `<span class="pr-msbar" title="${esc(r.ref)}"><i class="win" style="left:${r.lo != null ? pc(r.lo) : 0}%;width:${pc(r.hi) - (r.lo != null ? pc(r.lo) : 0)}%"></i>${r.x != null ? `<b class="pt ${(CLS[r.cls] || CLS.na)[1]}" style="left:${pc(r.x)}%"></b>` : ''}</span>`; };
       const ms = Z.ms.length ? `<table class="pr-tab pr-ms">${Z.ms.map(r => `<tr><td><i class="pr-msdot ${(CLS[r.cls] || CLS.na)[1]}" title="${esc(r.txt)}"></i>${esc(r.fr)} <span class="muted">${esc(r.dom)}</span></td><td class="mono">${esc(r.val)}</td><td>${bar(r)}</td></tr>`).join('')}</table><div class="pr-mslg muted small"><i class="pr-msdot ok"></i>dans la fenêtre de référence <i class="pr-msdot mid"></i>un peu tardif <i class="pr-msdot late"></i>tardif ou non acquis (âge dépassé) <i class="pr-msdot na"></i>non encore acquis · barre : fenêtre de référence (OMS ou CDC)</div>` : '';
       const ages = Z.devAges.length ? `<div class="pr-chips">${Z.devAges.map(a => `<span class="pr-chip">${esc(a.dom)} ≈ ${(+a.v).toLocaleString(SV.LOC, { maximumFractionDigits: 0 })} mois${a.pct != null ? ` <b>(${a.pct} %)</b>` : ''}</span>`).join('')}</div>` : '';
-      const left = `${Z.preg || Z.birth ? `<h3>Grossesse et naissance</h3>${Z.preg}${Z.birth}` : ''}${ms || ages || Z.evals || Z.notes ? `<h3>Développement psychomoteur</h3>${ages}${ms}${Z.evals}${Z.notes}` : ''}`;
+      // v3.6.0 : facteurs de risque en pastilles accolées à la question — « non » (rassurant) en vert, « oui » (à repérer) en rouge
+      const yn = r => { const c = r.v === 'no' ? 'ok' : r.v === 'yes' ? 'bad' : 'unk'; return `<div class="yn-row"><span class="yn-b ${c}">${r.v === 'yes' ? 'oui' : r.v === 'no' ? 'non' : '?'}</span><span class="yn-l">${esc(r.l)}${r.text ? ` <span class="muted">— ${esc(r.text)}</span>` : ''}</span></div>`; };
+      const preg = Z.pregRows && Z.pregRows.length ? `<div class="pr-yn">${Z.pregRows.map(yn).join('')}</div>` : Z.preg;
+      const left = `${preg || Z.birth ? `<h3>Grossesse et naissance</h3>${preg}${Z.birth}` : ''}${ms || ages || Z.evals || Z.notes ? `<h3>Développement psychomoteur</h3>${ages}${ms}${Z.evals}${Z.notes}` : ''}`;
       const right = Z.charts.length ? `<div class="pr-devg">${Z.charts.join('')}</div>` : '';
-      el.innerHTML = `<div class="pr-doc pr-dev v34${right ? '' : ' one'}"><div>${left}</div>${right ? `<div class="pr-devc">${right}</div>` : ''}</div>`;
+      el.innerHTML = `<div class="pr-doc pr-dev v34 v36${right ? '' : ' one'}"><div>${left}</div>${right ? `<div class="pr-devc">${right}</div>` : ''}</div>`;
     },
     /** antécédents : personnels, médico-chirurgicaux, comorbidités, latéralité à gauche ; familiaux (arbre) à droite */
     /** v3.4.0 : antécédents personnels en cartes lisibles (2/3 de la largeur), familiaux à droite (1/3) ; latéralité et
@@ -335,23 +377,33 @@
       const card = (t, v) => v ? `<div class="pr-antc"><div class="pr-lbl">${t}</div>${v}</div>` : '';
       const L = `<h3>Antécédents personnels</h3><div class="pr-antg">${card('Antécédents', H.antPers)}${card('Médico-chirurgicaux notables', H.antMed)}${card('Comorbidités', H.comorb)}</div>${H.latInfo ? `<h3>Latéralité et dominance</h3>${this.prLatHtml(H.latInfo)}` : H.lat ? `<h3>Latéralité et dominance</h3>${H.lat}` : ''}`;
       const R = H.family ? `<h3>Antécédents familiaux</h3>${H.famLine}${H.pedSvg ? `<div class="ped-rep">${H.pedSvg}</div>` : ''}${H.pedNotes}` : '';
-      el.innerHTML = `<div class="pr-doc pr-ant v34${R ? '' : ' one'}"><div>${L}</div>${R ? `<div class="pr-antf">${R}</div>` : ''}</div>`;
+      el.innerHTML = `<div class="pr-doc pr-ant v34 v36${R ? '' : ' one'}"><div>${L}</div>${R ? `<div class="pr-antf">${R}</div>` : ''}</div>`;
     },
-    /** pictogrammes de latéralité : main, Edinburgh (jauge −100 → +100), pointage, œil directeur, gaucherie familiale, langage */
+    /** v3.6.0 — latéralité et dominance sur un schéma du patient vu de face (sa droite à gauche de l'image, côtés écrits D / G) :
+     *  main dominante, œil directeur et hémisphère dominant pour le langage colorés ; à côté, le détail (Edinburgh, pointage,
+     *  méthode de la dominance, gaucherie familiale) */
     prLatHtml(I) {
-      const side = v => v === 'R' || v === 'right' ? 'D' : v === 'L' || v === 'left' ? 'G' : v === 'ambi' || v === 'B' ? 'G/D' : '';
-      const tile = (ic, t, v, sub, cls) => `<div class="pr-lat ${cls || ''}"><span class="pr-latic">${ic}</span><div><div class="pr-latt">${esc(t)}</div><div class="pr-latv">${v}</div>${sub ? `<div class="muted small">${sub}</div>` : ''}</div></div>`;
-      const HAND = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5V4a1.5 1.5 0 0 1 3 0v8M14 11.5V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6.5 7S5 18.5 4.5 16L3 12.5a1.5 1.5 0 0 1 2.6-1.4L8 14"/></svg>';
-      const EYE = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-      const LANG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
-      const FAM = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M3.5 19v-3a4.5 4.5 0 0 1 9 0M11.5 19v-3a4.5 4.5 0 0 1 9 0"/></svg>';
-      const out = [];
-      if (I.hand || I.edinburgh != null) { const e = I.edinburgh; out.push(tile(HAND, 'Main', `<b class="pr-lats">${esc(I.handFr || '—')}</b>`, e != null ? `<span class="pr-edin" title="Edinburgh : −100 = gaucher franc, +100 = droitier franc"><i style="left:${50 + e / 2}%"></i></span> Edinburgh ${e > 0 ? '+' : ''}${e} %` : '', side(I.hand))); }
-      if (I.pointR != null || I.pointL != null) out.push(tile(HAND, 'Test de pointage', `<b>${I.pointR || 0}</b> droite · <b>${I.pointL || 0}</b> gauche`, ''));
-      if (I.eye) out.push(tile(EYE, 'Œil directeur', `<b class="pr-lats">${I.eye === 'R' ? 'droit' : 'gauche'}</b>`, ''));
-      if (I.lang) out.push(tile(LANG, 'Dominance du langage', `<b class="pr-lats">${esc(I.lang)}</b>`, esc(I.langHow || '')));
-      if (I.famLeft) out.push(tile(FAM, 'Gaucherie familiale', esc(I.famLeft), ''));
-      return `<div class="pr-latg" data-cm="patient:-:lat">${out.join('')}</div>`;
+      const hd = I.hand === 'R' ? 'R' : I.hand === 'L' ? 'L' : I.hand === 'A' ? 'B' : '', ey = I.eye === 'R' || I.eye === 'L' ? I.eye : '', lg = I.dominant === 'R' || I.dominant === 'L' || I.dominant === 'B' ? I.dominant : '';
+      const on = (v, sd) => v === sd || v === 'B';
+      // patient de face : sa droite (R) à gauche de l'image
+      const X = sd => sd === 'R' ? -1 : 1, cx = 110;
+      const hemi = sd => { const s = X(sd); return `<path d="M${cx + s * 2} 30 C ${cx + s * 2} 18, ${cx + s * 30} 14, ${cx + s * 40} 32 C ${cx + s * 50} 50, ${cx + s * 44} 74, ${cx + s * 2} 76 Z" class="lf-h${on(lg, sd) ? ' on' : ''}"/>`; };
+      const eye = sd => `<ellipse cx="${cx + X(sd) * 15}" cy="92" rx="7" ry="4.5" class="lf-e${on(ey, sd) ? ' on' : ''}"/>`;
+      const arm = sd => { const s = X(sd); return `<path d="M${cx + s * 30} 140 C ${cx + s * 52} 146, ${cx + s * 62} 170, ${cx + s * 66} 205" class="lf-a"/><path d="M${cx + s * 66} 205 m ${-9} 0 a 9 11 0 1 0 18 0 a 9 11 0 1 0 -18 0" class="lf-m${on(hd, sd) ? ' on' : ''}"/>`; };
+      const svg = `<svg viewBox="0 0 220 240" class="pr-latfig" role="img"><title>Patient vu de face : sa droite est à gauche de l’image</title>
+        <path d="M${cx - 42} 84 C ${cx - 46} 40, ${cx + 46} 40, ${cx + 42} 84 C ${cx + 40} 112, ${cx + 24} 126, ${cx} 126 C ${cx - 24} 126, ${cx - 40} 112, ${cx - 42} 84 Z" class="lf-f"/>
+        ${hemi('R')}${hemi('L')}<line x1="${cx}" y1="22" x2="${cx}" y2="78" class="lf-mid"/>${eye('R')}${eye('L')}
+        <path d="M${cx - 12} 126 L ${cx - 12} 136 C ${cx - 40} 138, ${cx - 46} 150, ${cx - 46} 170 L ${cx - 40} 236 L ${cx + 40} 236 L ${cx + 46} 170 C ${cx + 46} 150, ${cx + 40} 138, ${cx + 12} 136 L ${cx + 12} 126" class="lf-f"/>
+        ${arm('R')}${arm('L')}<text x="10" y="20" class="lf-t">D</text><text x="196" y="20" class="lf-t">G</text></svg>`;
+      const row = (t, v, sub) => v ? `<div class="pr-latr"><div class="pr-latt">${esc(t)}</div><div class="pr-latv">${v}</div>${sub ? `<div class="muted">${sub}</div>` : ''}</div>` : '';
+      const e = I.edinburgh;
+      const rows = [
+        row('Main', I.handFr ? `<b class="lf-c hand">${esc(I.handFr)}</b>` : '', e != null ? `<span class="pr-edin" title="Edinburgh : −100 = gaucher franc, +100 = droitier franc"><i style="left:${50 + e / 2}%"></i></span> Edinburgh ${e > 0 ? '+' : ''}${e} %` : ''),
+        row('Test de pointage', I.pointR != null || I.pointL != null ? `<b>${I.pointR || 0}</b> droite · <b>${I.pointL || 0}</b> gauche` : '', ''),
+        row('Œil directeur', ey ? `<b class="lf-c eye">${ey === 'R' ? 'droit' : 'gauche'}</b>` : '', ''),
+        row('Langage', I.lang ? `<b class="lf-c lang">hémisphère ${esc(I.lang)}</b>` : '', esc(I.langHow || '')),
+        row('Gaucherie familiale', I.famLeft ? esc(I.famLeft) : '', '')].join('');
+      return `<div class="pr-latbox" data-cm="patient:-:lat">${svg}<div class="pr-latl">${rows}</div></div>`;
     },
     /** v3.4.0 : contexte et mode de vie — texte court en grand, en cartes, pour occuper la page sans la charger */
     prLife(el, H) {
@@ -363,10 +415,10 @@
      *  chaque champ texte se modifie depuis le staff (mode Éditer) en plus du commentaire */
     prHx(el, H) {
       const X = H.hxInfo; if (!X) { el.innerHTML = `<div class="pr-doc">${H.hx}${H.tt ? `<h3>Traitements</h3>${H.tt}` : ''}</div>`; return; }
-      const ed = this.ui.presEdit && this._pres, tile = f => f.v || (ed && f.k) ? `<div class="pr-hxt"><div class="pr-lbl">${esc(f.l)}</div><div class="pr-hxv"${f.k ? ` data-ed="clin:-:${f.k}"` : ''}>${esc(f.v || '').replace(/\n/g, '<br>')}</div></div>` : '';
+      const ed = this.ui.presEdit && this._pres, tile = f => f.v || (ed && f.k) ? `<div class="pr-hxt">${hxIcon(f.l, f.v)}<div class="pr-lbl">${esc(f.l)}</div><div class="pr-hxv"${f.k ? ` data-ed="clin:-:${f.k}"` : ''}>${esc(f.v || '').replace(/\n/g, '<br>')}</div></div>` : '';
       const para = f => f.v || (ed && f.k) ? `<div class="pr-hxp"><div class="pr-lbl">${esc(f.l)}</div><div${f.k ? ` data-ed="clin:-:${f.k}"` : ''}>${esc(f.v || '').replace(/\n/g, '<br>')}</div></div>` : '';
       const tiles = X.short.map(tile).join(''), long = X.long.map(para).join('');
-      el.innerHTML = `<div class="pr-doc pr-hx v34"><div>${X.story || (ed ? `<p data-ed="patient:-:history"></p>` : '')}<div class="pr-hxg" data-cm="patient:-:hxtable">${tiles}</div>${long}</div><div class="pr-hxr">${X.freq ? `<h3>Fréquence des crises</h3>${X.freq}` : ''}${H.tt ? `<h3>Traitements</h3>${H.tt}` : ''}</div></div>`;
+      el.innerHTML = `<div class="pr-doc pr-hx v34 v36"><div>${X.story || (ed ? `<p data-ed="patient:-:history"></p>` : '')}<div class="pr-hxg" data-cm="patient:-:hxtable">${tiles}</div>${long}</div><div class="pr-hxr">${X.freq ? `<h3>Fréquence des crises</h3>${X.freq}` : ''}${H.tt ? `<h3>Traitements</h3>${H.tt}` : ''}</div></div>`;
     },
 
     // ================================================================ crises
