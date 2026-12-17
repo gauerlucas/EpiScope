@@ -56,13 +56,33 @@ Une grosse lésion (AVC néonatal, polymicrogyrie étendue, hétérotopies) ou u
 - la **parcellation VEP** du patient (162 régions corticales, 18 structures profondes) ;
 - les **surfaces** du cortex, piale et gonflée, pour la vue 3D (les poches de fond de sillon sont refermées avant le gonflement, la surface gonflée reste lisse), et celles des structures profondes et du cervelet, lissées.
 
-La carte **Anatomie du patient** résume le résultat et son contrôle de qualité. [[Voir en 3D]] bascule les vues 3D sur le cerveau du patient (bouton [[Patient]] de la barre de vue) ; [[Coupes VEP]] superpose la parcellation aux coupes. [[Autre méthode…]] propose d'autres segmentations, ou de les comparer côte à côte et de choisir à la main ; une segmentation faite ailleurs (FreeSurfer, FastSurfer, CAT12) peut aussi être importée.
+La carte **Anatomie du patient** résume le résultat et son contrôle de qualité. [[Voir en 3D]] ouvre la vue 3D de l'anatomie à côté des coupes (le bouton [[3D]] de la barre des coupes l'ouvre ou la ferme ; un clic sur une région y place les coupes) ; la parcellation VEP ou aparc+aseg dans les coupes se choisit dans [[Multimodalité ▾]]. Les surfaces piales en GIfTI et leurs étiquettes VEP sont rangées dans `derivatives/anat/` avec chaque nouvelle anatomie, pour Brainstorm, 3D Slicer ou FreeSurfer. [[Autre méthode…]] propose d'autres segmentations, ou de les comparer côte à côte et de choisir à la main ; une segmentation faite ailleurs (FreeSurfer, FastSurfer, CAT12, SIAM) peut aussi être importée.
 
 !!! astuce
     Une fois l'anatomie calculée, tout ce qui est en 3D (crises, électrodes, stimulations, analyses) peut s'afficher sur le cerveau du patient plutôt que sur le cerveau moyen.
 
 !!! attention
     La segmentation est automatique : vérifiez-la dans les coupes, surtout en cas de lésion étendue, de cavité opératoire ou de malformation.
+
+### Lésion, cavité ou malformation : régions exclues de la segmentation
+
+Quand le T1 de référence est post-opératoire ou porte une grosse malformation, dessinez la région en cause avant de calculer l'anatomie : dans la carte **Anatomie du patient**, [[✎ dessiner une région à exclure…]] ouvre le pinceau 3D sur l'aimant (pas besoin de segmentation). La région est remplie par le signal symétrique de l'autre hémisphère avant la segmentation, puis retirée des étiquettes : le recalage sur le gabarit et les tissus ne sont plus faussés. La ligne **Régions exclues de la segmentation** dit ce qui a servi au dernier calcul et prévient quand un masque a changé depuis (recalculez). Les mêmes masques servent au recalage.
+
+### Plusieurs anatomies : une par T1 et par époque
+
+Un patient opéré enfant, exploré en SEEG aujourd'hui et peut-être réopéré demain a plusieurs anatomies : avant la première chirurgie, au moment de la SEEG, après un complément de résection. Le bloc **Anatomies du dossier** de la carte les liste, la plus récente époque d'abord. Une seule est **en service** : c'est elle que lisent les coupes, les régions des plots, le passage vers MNI et la planification. Les autres sont gardées :
+
+- **○ 3D / ◉ 3D** affiche ses surfaces piales dans la vue 3D, dans sa couleur, à côté de celle en service ;
+- **⋯ › Mettre en service** la fait passer en service (les régions des plots non figées sont relues sur elle ; celle qui l'était est gardée) ;
+- **⋯ › Corriger la segmentation…** ouvre ses étiquettes sur son propre T1 ; le recalcul donne une anatomie de plus, à la même époque ;
+- **⋯ › Époque et date…** : un libellé (« avant lobectomie frontale (enfance) ») et une date, à défaut celle du T1 ;
+- **⋯ › Retirer** l'envoie à la corbeille du dossier (restaurable).
+
+Recalculer l'anatomie ne remplace plus rien : la nouvelle passe en service, l'ancienne est gardée. Pour un T1 d'une autre époque (recalé sur la référence), choisissez-le au pied du bloc : [[Calculer l'anatomie de ce T1]] la calcule et la garde à côté ; [[✎ région à exclure sur ce T1…]] dessine sa cavité sur lui (fond des coupes et aimant sur ce T1) — elle n'est exclue que de sa segmentation, pas de celle des autres époques.
+
+### Corriger une segmentation qui se trompe
+
+[[✎ corriger la segmentation…]] ouvre trois coupes (axiale, coronale, sagittale) sur le T1. Choisissez la couche : **aparc+aseg** (les 104 classes du réseau : tout est refait à partir d'elles, parcellation VEP comprise) ou **VEP** (162 régions : seules les surfaces et les structures sont refaites sur vos régions). Outils : **pipette** (la région sous le clic devient la région choisie ; on peut aussi la taper), **pinceau** (disque de la région choisie, rayon de 0 à 12 mm ; option : ne repeindre que des voxels déjà étiquetés), **remplir** (la région cliquée, d'un seul tenant, prend la région choisie : renommer ; dans la coupe seulement ou en 3D), **gomme**, **retirer les îlots** de la région choisie (morceaux détachés de moins de N voxels, rendus à la région voisine la plus fréquente). Molette : coupe suivante ; Maj + clic : déplacer le curseur ; [ et ] : rayon ; Ctrl+Z : annuler. Un morceau de surface en trop se retire en retirant ses étiquettes (gomme, îlots). Pour une région mal placée sur tout un volume, peignez la bonne région sur quelques coupes espacées (si possible dans deux orientations), puis [[↯ étendre les traits en volume]] : la correction gagne les coupes d'entre elles et le cortex voisin qui portait l'étiquette remplacée, du même côté, dans la portée choisie ; vérifiez dans les coupes, [[↶ annuler]] défait l'extension d'un coup. [[Recalculer l'anatomie]] refait l'anatomie (quelques minutes ; il propose d'étendre les traits oubliés) ; rien n'est écrit avant, et l'anatomie précédente reste en place jusqu'à la fin.
 
 ## Lire les coupes
 
@@ -98,7 +118,7 @@ Dans la colonne de droite, **Post-traitement** :
 
 Les images dérivées sont rangées sous leur image source, dans l'espace du T1, et s'ajoutent aux calques des coupes.
 
-Les post-traitements de la colonne de droite sont rangés en onglets : **Anatomie · MNI** (anatomie du patient, recalage dans le MNI et son contrôle), **Calculs** (volume partiel, asymétrie), **Volumes**, **Électrodes**.
+Les post-traitements de la colonne de droite sont rangés en onglets : **Anatomie** (nouvelle segmentation en trois étapes : T1 à segmenter, régions lésionnelles à exclure, méthode ; chaque calcul est gardé dans la bibliothèque d'anatomies et se corrige à part), **MNI** (recalage dans le MNI et son contrôle), **Calculs** (volume partiel, asymétrie), **Volumes**, **Électrodes**.
 
 ## Volumes et pinceau 3D
 
@@ -108,6 +128,8 @@ Chaque volume a sa couleur et son opacité : cliquez sa pastille (palette des RO
 
 [[✎ dessiner un volume…]] ouvre le pinceau 3D dans des coupes complètes, avec les réglages de la vue d'où vous venez : image de base (version de recalage en service comprise), superpositions, calques, électrodes, contraste et zoom, redressement sur AC-PC. Clic gauche : peindre ; molette : coupe suivante ; clic droit : déplacer la vue. Peignez grossièrement la région sur une coupe ; les coupes orthogonales passent alors par le centre du dessin, qui y apparaît en trait épais : peignez-y la même région. Le pinceau ne retient que la substance grise et blanche segmentées de l'hémisphère où passe la plus grande partie du trait (ni LCR, ni sillons) : on peut dessiner des deux côtés dans la même fenêtre. [[Calculer le volume]] construit le volume défini par les dessins, dans ce tissu, sans sauter un sillon vers le lobe voisin. Ensuite le pinceau et la gomme retouchent le volume lui-même (« le pinceau modifie : le volume »), sans tout recalculer ; [[↶ annuler]] (ou Ctrl+Z) défait le dernier trait. Enregistrez-le comme région d'intérêt, résection prévue (a priori de la segmentation d'une cavité) ou masque d'exclusion.
 
+**Aimant** (🧲, choisi d'office sans anatomie) : un clic dans la région prend le signal semblable autour du point cliqué, en trois dimensions — par exemple une cavité pleine de LCR ; un second clic sur ses bords y ajoute le liseré gliotique. **Tolérance** (écart de signal admis, 1 à 5) et **portée** (distance maximale depuis le clic, 5 à 80 mm) bornent la croissance ; « retire » enlève au lieu d'ajouter ; [[combler les trous]] ferme le volume. Sans anatomie, le pinceau peint sur toute la tête (pas de contrainte de tissu).
+
 Une résection proposée au staff peut aussi se dessiner : dans l'intervention proposée, [[✎ dessiner le volume de résection…]] remplace le choix des régions ; les régions VEP touchées en sont déduites (emportées au-delà de la moitié, en partie sinon).
 
 ## Contrôle du recalage dans le MNI
@@ -116,3 +138,5 @@ La carte **Recalage dans le MNI** ouvre un contrôle visuel : trois coupes du T1
 
 ??? plus
     Les méthodes (réseau MeshNet, parcellation VEP, recalage par information mutuelle, correction de volume partiel, z robuste de l'asymétrie) sont décrites dans [Méthodes : imagerie](@m-imagerie).
+
+Une autre séquence de la même séance IRM (SWI, FLAIR…) n'a pas besoin d'un nouveau recalage : [[Recaler ▾]] › « Reprendre le recalage de … (même séance) » lui donne le recalage rigide d'une séquence déjà recalée du même jour, sans calcul. Un recalage propre reste possible si le sujet a bougé.

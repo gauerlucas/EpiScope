@@ -8,14 +8,17 @@
   const A = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
 
   function cite(B, en) {
-    const parts = (B.author || '').trim().split(/\s+/), last = parts.pop() || '', ini = parts.map(p => p[0]).join('');
+    const parts = (B.author || '').trim().split(/\s+/),
+      last = parts.pop() || '',
+      ini = parts.map(p => p[0]).join('');
     return `${last}${ini ? ' ' + ini : ''}. ${B.name} — ${B.tagline}${B.version ? ', version ' + B.version : ''} [${en ? 'software' : 'logiciel'}]. 2026.${B.orcid ? ' ORCID ' + B.orcid + '.' : ''}`;
   }
 
   function body(B, en) {
     const orcid = B.orcid ? A('https://orcid.org/' + B.orcid, 'ORCID ' + esc(B.orcid)) : '';
     const c = esc(cite(B, en));
-    if (en) return `
+    if (en)
+      return `
       <h3>Publisher and author</h3>
       <p>EpiScope is designed by ${esc(B.author)}${orcid ? ' (' + orcid + ')' : ''}, in a personal capacity, and does not commit his employer. The application is entirely vibe-coded by Claude (Opus 5.5, Anthropic) and comes with no guarantee of durability or maintenance.</p>
       <h3>Status</h3>
@@ -67,20 +70,48 @@
 
   const M = {
     openLegal() {
-      const old = document.getElementById('legalDialog'); if (old) old.remove();
-      const B = this.brand(), en = SV.I18n && SV.I18n.lang === 'en';
-      const panel = document.createElement('div'); panel.className = 'modal'; panel.id = 'legalDialog';
+      const old = document.getElementById('legalDialog');
+      if (old) old.remove();
+      const B = this.brand(),
+        en = SV.I18n && SV.I18n.lang === 'en';
+      const panel = document.createElement('div');
+      panel.className = 'modal';
+      panel.id = 'legalDialog';
       panel.innerHTML = `<div class="modal-card lg-card notr" lang="${en ? 'en' : 'fr'}"><div class="modal-head"><span>${en ? 'Legal notice' : 'Mentions légales'}</span><button class="close" title="${en ? 'Close' : 'Fermer'}">✕</button></div>
         <div class="lg-body">${body(B, en)}</div>
         <div class="btnrow"><span class="spacer"></span><button class="primary close">${en ? 'Close' : 'Fermer'}</button></div></div>`;
-      document.body.appendChild(panel); panel.hidden = false;
-      const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); };
-      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+      document.body.appendChild(panel);
+      panel.hidden = false;
+      const close = () => {
+        panel.remove();
+        document.removeEventListener('keydown', onKey, true);
+      };
+      const onKey = e => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          close();
+        }
+      };
       document.addEventListener('keydown', onKey, true);
-      panel.querySelectorAll('.close').forEach(b => b.onclick = close); panel.onclick = e => { if (e.target === panel) close(); };
+      panel.querySelectorAll('.close').forEach(b => (b.onclick = close));
+      panel.onclick = e => {
+        if (e.target === panel) close();
+      };
       panel.querySelector('.lg-copy').onclick = async () => {
-        const t = cite(B, en), ok = () => this.toast && this.toast(en ? 'Citation copied' : 'Citation copiée');
-        try { await navigator.clipboard.writeText(t); ok(); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok(); }
+        const t = cite(B, en),
+          ok = () => this.toast && this.toast(en ? 'Citation copied' : 'Citation copiée');
+        try {
+          await navigator.clipboard.writeText(t);
+          ok();
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = t;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          ok();
+        }
       };
     },
   };
@@ -88,11 +119,17 @@
 
   // liens « Aide · Crédits · Mentions légales » (pied de la liste des patients, renvois internes)
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-foot]'); if (!b) return; e.preventDefault();
-    const a = b.dataset.foot, app = SV.app;
+    const b = e.target.closest('[data-foot]');
+    if (!b) return;
+    e.preventDefault();
+    const a = b.dataset.foot,
+      app = SV.app;
     if (a === 'help') app.openManual && app.openManual('home');
-    else if (a === 'credits') { const l = document.getElementById('legalDialog'); if (l) l.remove(); app.openCredits && app.openCredits(); }
-    else if (a === 'legal') app.openLegal();
+    else if (a === 'credits') {
+      const l = document.getElementById('legalDialog');
+      if (l) l.remove();
+      app.openCredits && app.openCredits();
+    } else if (a === 'legal') app.openLegal();
   });
   SV.Legal = { cite };
-})(window.SV = window.SV || {});
+})((window.SV = window.SV || {}));

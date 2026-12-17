@@ -15,7 +15,7 @@ lead: Ce qu'EpiScope sait lire et écrire. En cas de doute, glissez le fichier s
 | Images | NIfTI (`.nii`, `.nii.gz`), dossier DICOM | DICOM non compressé seulement (pas de JPEG / JPEG 2000 / RLE, pas de mosaïque Siemens). |
 | EEG et SEEG | EDF, EDF+ (annotations, discontinu : heure réelle de chaque bloc), BDF, BrainVision (`.vhdr` + `.eeg` + `.vmrk`), BIDS iEEG | Exports Brainquick et Micromed reconnus (préfixes, voies non EEG écartées, montage bipolaire exporté). Les `.TRC` natifs sont à exporter en EDF. |
 | Planification SEEG | ROSA (`.ros`), CSV ou TSV (nom, entrée x y z, cible x y z), `electrodes.tsv` BIDS | Le repère des coordonnées est déduit de la cohérence anatomique : contrôler les trajectoires après l'import. |
-| Segmentation faite ailleurs | aparc+aseg ou aseg (FreeSurfer, FastSurfer ; `.mgz`, `.nii`), CAT12, Brainstorm | Dans l'espace du T1 de référence. |
+| Segmentation faite ailleurs | aparc+aseg ou aseg (FreeSurfer, FastSurfer ; `.mgz`, `.nii`), CAT12, Brainstorm, SIAM (`All_lab_AssN_*`, `All_lab_Allen_*`, tissus `siamV04_*`) | Dans l'espace du T1 de référence. |
 | Quantifications | Excel (`.xlsx`), CSV, texte | Colonne d'étiquettes (A’1-2, A'1-A'2, A1…) et colonnes numériques détectées. |
 | Connectome | `weights.txt` + `centres.txt` (pipeline VEP / TVB) | Matrice N × N, noms « Left-… / Right-… ». |
 | Vidéos | MP4, WebM, MOV ; AVI, WMV, MPEG-2… convertis sur le poste | La conversion télécharge une fois l'outil ffmpeg (≈ 31 Mo), après accord. Heure de début lue dans le nom du fichier (`AAAAMMJJ_HHMMSS`, `AAAA-MM-JJ HH.MM.SS`…). |

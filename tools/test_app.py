@@ -24,11 +24,17 @@ with sync_playwright() as p:
     if canvas: args = ['--disable-gpu', '--disable-3d-apis', '--disable-webgl', '--disable-webgl2']
     b = p.chromium.launch(headless=True, args=args)
     pg = b.new_page(viewport={'width': 1600, 'height': 950})
+    pg.set_default_timeout(120_000)   # intégration continue : 2 cœurs, rendu 3D logiciel — une capture d'écran peut dépasser 30 s
     errs = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
     pg.goto('file://' + os.path.join(ROOT, 'dist', 'EpiScope.html'))
     pg.wait_for_timeout(2500)
+    # refonte, étape 2 : les greffes de méthodes ne doivent pas revenir (plafond dans tools/tests/hooks_budget.json)
+    budget = json.load(open(os.path.join(ROOT, 'tools', 'tests', 'hooks_budget.json'), encoding='utf-8'))
+    hk = pg.evaluate("()=>{ const r = SV.Hooks.report(2); return { methods: r.length, grafts: r.reduce((a, x) => a + x.n - 1, 0), points: SV.Ext.report().map(p => p.method + ':' + p.n) }; }")
+    print('greffes :', hk['methods'], 'méthodes,', hk['grafts'], 'greffes ; points d’extension :', ' '.join(hk['points']))
+    assert hk['methods'] <= budget['methods'] and hk['grafts'] <= budget['grafts'], 'greffes au-delà du plafond %r : %r (une extension nouvelle passe par SV.Ext.after / guard ou SV.Bus.on)' % (budget, hk)
     pg.on('dialog', lambda d: d.accept('TEST-APP') if d.type == 'prompt' else d.accept())
     pg.click('#pNew'); pg.wait_for_selector('.ls-ok', timeout=5000); pg.click('.ls-ok'); pg.wait_for_timeout(1500)   # v3 : pas de crise sans patient ; v1.1.0 : réglages de la bibliothèque au premier patient
     pg.evaluate("()=>SV.app.newSeizureIn(SV.app.dossier.explorations[0])"); pg.wait_for_timeout(1200)
@@ -54,7 +60,7 @@ with sync_playwright() as p:
     pg.evaluate("SV.app.viewer.setLayout('single'); SV.app.viewer.setView('latL', false)")
     pg.evaluate("SV.app.setTab('targets')"); pg.wait_for_timeout(200); pg.screenshot(path=os.path.join(OUT, 'targets.png'))
     # saisie clavier : taper un signe + Entrée
-    pg.evaluate("SV.app.setMode('manual'); document.getElementById('manT').value=30;")
+    pg.evaluate("SV.app.setTime(30)")   # v4 : plus de mode manuel, le signe prend l'heure du chrono
     pg.click('#search'); pg.keyboard.type('cloni'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
     print('events after typing:', pg.evaluate('SV.app.state.events.length'), 'topo popover:', pg.evaluate("!!document.querySelector('.topo-pop')"))
     pg.screenshot(path=os.path.join(OUT, 'typed.png'))
@@ -62,8 +68,8 @@ with sync_playwright() as p:
     pg.evaluate("SV.app.openDB()"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, 'db.png'))
     pg.evaluate("document.getElementById('dbDialog').hidden=true; SV.app.present(true)"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, 'present.png'))
     pg.evaluate("SV.app.present(false)")
-    # rapport
-    with pg.expect_download(timeout=120000) as dl:
+    # rapport : captures 3D à l’échelle 3 sous swiftshader, plusieurs minutes sur le serveur d’intégration (local : ~30 s)
+    with pg.expect_download(timeout=480000) as dl:
         pg.evaluate("SV.app.report()")
     d = dl.value; path = os.path.join(OUT, 'rapport.html'); d.save_as(path); print('rapport', os.path.getsize(path), 'bytes')
     # export app avec base
@@ -72,3 +78,5 @@ with sync_playwright() as p:
     d2 = dl2.value; p2 = os.path.join(OUT, 'exported_app.html'); d2.save_as(p2); print('app exportée', os.path.getsize(p2), 'bytes')
     print('console errors:', errs[:10] if errs else 'none')
     b.close()
+# une erreur de console fait échouer la fumée (intégration continue, tools/tests/run_ui.py)
+sys.exit(1 if errs else 0)

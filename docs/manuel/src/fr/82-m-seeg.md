@@ -24,7 +24,7 @@ Le rapport d'énergie ER = (Eβ + Eγ) / (Eθ + Eα) est calculé sur une fenêt
 
 {refs: cei pei permentropy h2 lagarde}
 
-- **cEI** : degré sortant d'un réseau h² orienté (12–45 Hz, fenêtres de 3 s), combiné à l'EI de la même fenêtre ; surligné dès 0,6.
+- **cEI** : degré sortant d'un réseau h² orienté (12–45 Hz, fenêtres de 3 s), combiné à l'EI de la même fenêtre ; surligné dès 0,6. Cet EI est calculé avec le cEI (sur sa fenêtre, avec les réglages de l'onglet EI à ce moment, notés avec le calcul) : régler l'EI ensuite ne change pas un cEI déjà calculé ; après un déplacement des marques de crise, [[↻ Recalculer]] le refait sur la nouvelle fenêtre.
 - **PEI** : entropie de permutation (ordre 3) sous chaque voie ; rapport du maximum post-critique au minimum critique ; calculé d'emblée si le début et la fin de crise sont annotés.
 - **h²** : connectivité non linéaire (Wendling). Sur une crise : liens dirigés fenêtre par fenêtre, rejouables en 3D. En intercritique : force des nœuds (moyenne des liens d'une voie).
 

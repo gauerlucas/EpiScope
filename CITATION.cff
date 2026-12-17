@@ -6,8 +6,8 @@ authors:
   - family-names: Gauer
     given-names: Lucas
     orcid: "https://orcid.org/0000-0001-8250-1455"
-version: "3.6.0"
-date-released: "2026-11-29"
+version: "4.0.0"
+date-released: "2026-12-17"
 license: MIT
 repository-code: "https://github.com/gauerlucas/EpiScope"
 keywords:

@@ -10,69 +10,66 @@ lead: Phase 1 gathers the seizures recorded on video-EEG, their semiology sign b
 # Phase 1: seizures and scalp EEG
 
 !!! bref
-    - **Where?** The **Phase 1** stage of the pathway. Tabs: *Overview · Interictal · Seizures · Analyses · Summary · Gallery*.
+    - **Where?** The **Phase 1** stage of the pathway. Tabs: *Overview · Interictal · Seizures · Summary · Screenshots*.
     - **Minimum**: describe the habitual seizures. The EEG report and recordings are a bonus.
     - **Time**: three to five minutes per seizure with the video.
 
 ## Overview {#vue-densemble}
 
-The [[Overview]] tab opens first. It gathers what the investigation is and where it stands:
+The [[Overview]] tab opens first. It **shows** the exploration without changing anything: each thing is managed in its own tab.
 
-- **label, start and end dates, centre, status** and **notes** (course, drug withdrawal, incidents; the notes of the former “sessions” were moved here);
-- the **counters** (habitual and described seizures, recordings, videos) and the report status (background, interictal, ictal, conclusion);
-- a **timeline** of the investigation days (D1, D2…): imported recordings as bars at real time (purple: with a seizure, blue: interictal), seizures as diamonds (filled: described; empty: to describe). Clicking a seizure opens it. An attached reported seizure dated far from the investigation is listed under the timeline without stretching it;
-- the **list of seizures** and the list of **imported recordings**, with links to the [[Seizures]] and [[Analyses]] tabs.
+- At the top: **label, start and end dates, centre, status** and **notes** (course, drug withdrawal, incidents), then the report status.
+- A **timeline** of the days (D1, D2…): recordings as bars at real time (purple: with a seizure, blue: interictal), aligned videos, seizures as diamonds (filled: described; empty: to describe). Clicking a seizure opens it.
+- A **summary**, one row per kind: seizures (count, habitual, types), interictal activity (periods, representative ones, foci), recordings and videos, derivatives; each row leads to the tab that manages it.
 
 ## The seizures of the exploration {#les-crises-de-lexploration}
 
-The [[Seizures]] tab lists the phase 1 seizures, grouped by recording day (D1, D2… from their date): date and time, habitual or not, vigilance, sequence of signs. [[+ Seizure]] adds one; [[open]] opens its entry screen; [[⋯]] › [[Attach a reported seizure of the record…]] files there a home video described before admission (see [reported seizures](10-patients.md#les-crises-rapportees)). At the bottom of the tab:
+The [[Seizures]] tab is the **list of the seizures read**, just as the Interictal tab is the list of the periods. At the top, the **seizure types**: [[＋ type]] creates one (name, colour, description); a type groups similar seizures for the summary. Then the **quick entry**: the time alone, “J3 14:32” or “12/04 14:32”, the vigilance (wake, sleep, or the stage N1, N2, N3, REM), the type, “like Seizure n” to copy a semiology already described, clinical seizure or subclinical discharge; Enter adds it and keeps the focus in the field.
 
-Each seizure carries four **status chips**: *semiology* (number of signs, or “to describe”), *video*, *recording* (seizure onset marked, or “onset?”) and *analyses*. Over one or two weeks of video-EEG, the seizures quantified but not yet described, and the reverse, are visible at a glance.
+Each seizure has its row:
 
-- **Seizures annotated in the recordings**: seizure onsets found in the imported files (a night may hold several) appear at the top of the tab when they have no seizure entry. [[create the seizure]] creates the seizure at the recording time and marks the onset there (and the end if annotated); [[attach to …]] links it to the seizure already entered at the same time (within 2 min). Two overlapping exports (the whole night and a seizure segment, for example) are flagged, and the seizure is counted only once.
-- **Copying the semiology**: [[⋯]] of a seizure › [[Copy the semiology of…]] copies the signs of another seizure of the record (stereotyped seizures, reported seizure), with their timing; the markers then only need adjusting. The previous state stays in the record history.
+- date and time, vigilance, type, habitual or not; ☆ / ★ marks it **representative**: the summary uses the marked seizures, otherwise all of them;
+- its **free-text reading**: semiology (it can be interpreted without marking the signs) and ictal EEG; a seizure can be electrographic without semiology, or clinical without a recording;
+- in scalp EEG, three **10-20 maps**: onset (onset, early, late), seizure body, postictal slowing — a click on an electrode raises it one step, a right-click clears it;
+- its recording (attached, to attach, or none) and its screenshots; [[Semiology…]] opens the seizure screen; [[⋯]]: attach or detach a recording, copy the semiology of another seizure, delete.
 
-- **Ictal EEG** and **postictal** EEG: one description for all seizures, with standard sentences ([[sentences ▾]]) and a suggested text ([[propose]]);
-- **Recorded events**: epileptic seizures, functional (dissociative) seizures, other events (faint, parasomnia, panic attack…);
-- the **10-20 map** of seizure onset: clicking an electrode increases the intensity, right-click clears it.
+Below: the **seizures annotated in the recordings** (onsets found in the imported files without a seizure entry: [[create the seizure]] or [[attach to …]]), then the imported **recordings** ([[＋ Recording…]]; start time correctable if the header is wrong, attach to a seizure, align a video, delete), the **videos** and the seizures' **derivatives** (source sets with [[View in 3D]], kept computations).
 
-![The Seizures tab: the list, the ictal EEG and the seizure-onset map.](shot:phase1-crises)
+On a seizure screen, the **short list of seizures** sits on its own row under the tabs: one chip per seizure; 〰 = recording attached, ▶ = video, orange dot = semiology to describe, dashed outline = non-habitual seizure. [[‹]] [[›]] move to the neighbouring one; [[＋ Seizure]] adds one; [[List ›]] returns to the Seizures tab.
 
 ## Describing a seizure {#decrire-une-crise}
 
 A seizure screen has three columns and a timeline:
 
-![① entry mode and stopwatch; ② side of the next sign; ③ search and sign palette; ④ entered sequence; ⑤ 3D view; ⑥ results; ⑦ timeline.](shot:crise-workspace-annot)
+![① stopwatch; ② side of the next sign; ③ search and sign palette; ⑤ 3D view; ⑥ right-hand panel; ⑦ timeline.](shot:crise-workspace-annot)
 
-### Three entry modes
+### The stopwatch {#le-chrono}
 
-| Mode | When to use it |
-|---|---|
-| [[Stopwatch]] | You are watching the video. <kbd>Space</kbd> starts the stopwatch at the first sign (t = 0), pauses and resumes it with the video. Each sign is time-stamped at the stopwatch time. |
-| [[Sequence]] | You know the order of signs but not their timing. Signs are evenly spaced. |
-| [[Manual]] | You copy the times from a report. |
+<kbd>Space</kbd> starts the stopwatch at the first sign (t = 0), pauses and resumes it with the video. Each clicked sign takes the stopwatch time, rounded to the half second. The stopwatch also follows the timeline cursor: to place a sign at a given moment, set the cursor first. There are no more “Sequence” or “Manual” modes nor a “Sequence” list: the timeline shows the sequence, and corrects it.
+
+t = 0 is always the **first event**, first clinical sign or electrical onset. A right click on the recording shown next to the views, [[EEG seizure onset here]], sets the EEG onset: the stopwatch and the timeline move to it; if the EEG starts before the first sign, the signs shift accordingly, and the real time of each stays recorded. Typing the EEG onset in the stopwatch moves its line on the recording. Once the seizure is aligned on the recording, a vertical cursor follows the seizure time on it — stopwatch, timeline, video, playback — and the page turns when it leaves it; clicking the recording moves the stopwatch, timeline and video there. Next to the views, the recording shows 10 s per page. Neglect signs (hemineglect, gaze orientation, limb under-use) are found by typing “neglect”.
 
 ### Adding a sign
 
 - Type a few letters in the search box ("fear", "automat", "version"), then <kbd>Enter</kbd>. The vocabulary follows the ILAE glossary; common synonyms are recognised.
 - Or click a chip in the palette, sorted by category (auras, cognitive and emotional signs, motor signs, automatisms, autonomic signs, postictal signs).
-- The **side** is set beforehand (keys <kbd>1</kbd> left, <kbd>2</kbd> right, <kbd>3</kbd> bilateral, <kbd>4</kbd> unknown, or the [[Left]] [[Right]] [[Bilat.]] [[?]] buttons) or afterwards, in the sequence. For signs that have one, a **topography** is offered (face, upper limb…).
+- The **side** is set beforehand (keys <kbd>1</kbd> left, <kbd>2</kbd> right, <kbd>3</kbd> bilateral, <kbd>4</kbd> unknown, or the [[Left]] [[Right]] [[Bilat.]] [[?]] buttons) or afterwards, on the timeline (right-click). For signs that have one, a **topography** is offered (face, upper limb…).
 
 !!! astuce
     As soon as you type a letter, the cursor jumps to the search box: no need to click it.
 
 ### With the video inside EpiScope
 
-[[Video +]] links a video from the gallery (or imports one). It is shown to the left of the 3D view and drives the stopwatch: clicking the picture pauses it, you choose the sign, and it is time-stamped at the video time; <kbd>Space</kbd> resumes; [[⟲ 0]] sets t = 0 at the displayed frame. The timeline, the arrow keys and the sequence move the video. If a video aligned on the recordings’ clock covers the seizure onset, it is found automatically, already positioned at the onset (see [Video and recording](#video-et-trace)).
+[[Video +]] links a video from the gallery (or imports one). It is shown to the left of the 3D view and drives the stopwatch: clicking the picture pauses it, you choose the sign, and it is time-stamped at the video time; <kbd>Space</kbd> resumes; [[⟲ 0]] sets t = 0 at the displayed frame. The timeline and the arrow keys move the video. If a video aligned on the recordings’ clock covers the seizure onset, it is found automatically, already positioned at the onset (see [Video and recording](#video-et-trace)).
 
 ### Correcting the sequence {#corriger-la-sequence}
 
 The timeline at the bottom works like a video editor:
 
 - **drag the middle** of a bar to move it, **drag an edge** to change the start or end (0.1 s steps, snapping to the playhead and to other signs; <kbd>Alt</kbd> to disable snapping);
-- **right-click** a sign (timeline or sequence): side, topography, certainty;
+- **right-click** a sign: side, topography, certainty, duplicate, delete;
 - **double-click**: all its parameters;
-- ⋮⋮ handle in the sequence: reorder; <kbd>Delete</kbd>: remove the selected sign.
+- <kbd>Delete</kbd>: remove the selected sign; [[⋯]] next to the stopwatch: shift all times, clear all signs.
 
 The **EEG onset / end** fields at the top left place the electrical onset relative to the first clinical sign (negative if the EEG precedes the clinical onset): clinical latency is part of the reasoning.
 
@@ -82,38 +79,38 @@ The **EEG onset / end** fields at the top left place the electrical onset relati
 
 [[▶ Play]] (or <kbd>Shift</kbd>+<kbd>Space</kbd>) replays the seizure: regions light up as they become plausible, the network is drawn between them. The <kbd>←</kbd> <kbd>→</kbd> keys step by half a second.
 
-The right-hand panel has four tabs:
+The right-hand panel has five tabs:
 
 | Tab | What it shows |
 |---|---|
+| [[Visual analysis]] | The onset of **this** seizure on the 10-20 electrodes (click: onset → early → late → none; right-click: remove) and the description of the seizure's ictal EEG. |
+| [[Quantifications]] | The seizure recording — attached, to attach (when it covers the seizure time), to choose among the investigation's recordings or to import — and the methods useful during the ictal period (on scalp EEG: the seizure-onset source), with the kept computations. [[Open alongside]] opens the recording **next to the 3D view**, with its settings (montage, page, amplitude, filters): beside the views or on a low screen, only the page and the amplitude stay on the recording's row, the rest under [[⚙ Settings]]; its method panel comes into the tab. The recording follows the timeline cursor; [[⤢]] makes it full size, [[⇲]] or <kbd>Esc</kbd> puts it back alongside. The [[Recording]] button of the bar does the same. |
 | [[Network at t]] | Regions plausibly active at the displayed time, with their score (0 to 1) and the sign that supports them (*direct evidence*, *relay*, *propagation*). |
 | [[Origin]] | Regions the seizure may have started from, ranked, with lateralisation (left / right bar) and network hypotheses H1 to H4. A region with no sign of its own is flagged "silent?". |
 | [[Targets]] | Regions to sample if an SEEG is considered: origin candidates, early symptomatogenic zones, relays. |
-| [[Model]] | Computation settings and the ILAE classification of the seizure, derived from the sequence. |
+
+The semiological model settings and the patient connectome are in the [[⋯]] menu › *Settings* › [[Semiological model…]].
 
 ![The Origin tab: candidate regions, lateralisation, network hypotheses.](shot:crise-origine)
 
 !!! attention
     Scores measure a region's **compatibility** with the entered sequence, based on the literature. They are not probabilities of being the epileptogenic zone. See [The semiology → regions model](@m-semiologie).
 
-[[‹]] [[›]] at the top of the screen move to the neighbouring seizure.
+The short list of seizures, at the top of the screen, moves to another seizure.
 
 ## Interictal EEG {#lintercritique}
 
-The [[Interictal]] tab holds the interictal EEG report:
+The [[Interictal]] tab is the **list of the periods read**. At the top, the **foci**: [[＋ focus]] creates one — spikes or slow waves, a name (“left temporal spikes”), a colour; a focus is followed from one period to the next. [[＋ Period…]] adds a period: its **start and end** (day alone, or day and time; a night runs from one day to the next), its vigilance, the treatment status and, if it is read on a recording, the range of that recording ([[＋ Range of a recording…]]).
 
-- **background rhythm** and **interictal abnormalities**, with standard sentences ([[sentences ▾]]) and texts suggested from the map ([[propose]]);
-- **activation procedures**: photic stimulation (simple or detailed by frequency), hyperventilation, others (sleep deprivation, reading, mental arithmetic…);
-- **10-20 maps** of spikes and slow waves, **during wakefulness and during sleep** (abnormalities and foci often differ): intensity 1 to 3 per electrode, rendered as an amplitude map, with the topography written out ("left frontopolar and frontal (max. Fp1)"). A map entered before version 2.0, without vigilance, stays displayed apart with [[→ wake]] and [[→ sleep]] to file it;
-- interictal **recordings and screenshots**, dated, awake or asleep (<kbd>Ctrl</kbd>+<kbd>V</kbd>).
+Each period has its row: ☆ / ★ (representative: the summary uses the marked periods, otherwise all), its dates, its recording, its **free-text reading** and, per focus, a **10-20 map** ([[＋ 10-20 map]] › the focus; a click on an electrode: + → ++ → +++, right-click: clear). A period entered without a recording that an imported recording covers offers [[⇢ link to recording]]: it becomes a range of that recording and shows as a single row. [[＋ screenshot]] links a screenshot to it.
 
-![Interictal EEG: report, activation procedures and 10-20 maps.](shot:phase1-inter)
+Below: the **recordings** ([[＋ Recording…]]), the interictal **screenshots** (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and the **derivatives**: spike source sets ([[View in 3D]]), kept computations, analyses of the recordings (a click opens the recording).
+
+The **interictal report** (background rhythm, abnormalities, activation procedures, summary 10-20 maps during wakefulness and sleep) is in the [[Summary]] tab.
 
 ## Scalp EEG {#leeg-de-scalp}
 
-The [[Analyses]] tab receives the **recordings** themselves: EDF, EDF+, BDF, BrainVision, Brainquick or Micromed exports. [[+ Import a recording…]], or drop the files on the card. Recordings are split into **Ictal analyses** (recordings with a seizure, seizure summary) and **Interictal analyses** (spikes, sleep, sources), each filed by recording day; a long recording containing seizures is filed with the seizures and flagged in the interictal part. A seizure of the record whose time falls within the recording is linked to it automatically.
-
-A recording that contains both seizures and interictal activity (a night, for example) appears in both parts: its ictal analyses with the seizures, its interictal analyses (spikes, clusters, spike sources, sleep) with the interictal part; the latter are also shown in the [[Interictal]] tab. The title of a recording (in the viewer) or [[⋯]] › [[Recording information…]] on its card opens its information: editable title, nature, vigilance and notes; start and end time, duration, blocks and gaps, channels, files and reading warnings in full.
+The **recordings** themselves (EDF, EDF+, BDF, BrainVision, Brainquick or Micromed exports) are imported from the [[Seizures]] or [[Interictal]] tab ([[＋ Recording…]]), or from a seizure's [[Quantifications]] tab. A seizure of the record whose time falls within the recording is linked to it automatically. A recording opens from its row in these tabs, next to the 3D view from a seizure, or from its interictal period. The title of a recording (in the viewer) or [[⋯]] › [[Recording information…]] opens its information: editable title, nature, vigilance and notes; start and end time, duration, blocks and gaps, channels, files and reading warnings.
 
 Under each recording appear its post-processing results: spikes and clusters, hypnogram, source imaging, page captures.
 
@@ -177,7 +174,12 @@ The [[Sleep]] tab offers an automatic **hypnogram** (wake, N1, N2, N3, REM sleep
 
 ## Phase 1 summary {#la-synthese-de-la-phase-1}
 
-The [[Summary]] tab brings all seizures together: lateralisation and candidate origin regions **by consensus** (habitual seizures count double), a sign-by-sign comparison table, recurrent hypotheses, and a 3D view of the candidate regions and networks.
+The [[Summary]] tab starts with two columns:
+
+- **on the left, interictal activity**: one card **per focus**, with its map during wakefulness and sleep, and an “all foci” head (one colour per focus), built from the representative periods (★), otherwise from all — the line above says which; then the periods in order of the stay, and the report: background rhythm and abnormalities (standard sentences [[sentences ▾]]; [[propose ▾]] offers one sentence per focus or the text of a representative period, nothing is written without your choice), activation procedures (photic stimulation, hyperventilation, others);
+- **on the right, the seizures**: one card **per type** (number of seizures, vigilance, maps of the onset, the seizure body and postictal slowing), from the representative seizures, otherwise from all; then the seizures in chronological order. Then the **ictal** and **postictal** EEG ([[propose ▾]]: one sentence per type or the text of a representative seizure) and the recorded events. The older report 10-20 maps are no longer shown: the staff meeting and the reports read the maps of the representative foci and seizures. When a seizure is given a type already in use, its empty maps take those of the first seizure of that type and its empty texts read “Same as seizure of …”. A capture is marked representative with its ☆ / ★, in the Interictal or Seizures tab as in its window; it only counts for this exploration.
+
+Below, the tab brings all seizures together: lateralisation and candidate origin regions **by consensus** (habitual seizures count double), a sign-by-sign comparison table, recurrent hypotheses, and a 3D view of the candidate regions and networks.
 
 ![The summary: seizure consensus and sign-by-sign comparison.](shot:phase1-synthese)
 

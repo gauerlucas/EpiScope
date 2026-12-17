@@ -24,7 +24,7 @@ The energy ratio ER = (Eβ + Eγ) / (Eθ + Eα) is computed over a 1 s sliding w
 
 {refs: cei pei permentropy h2 lagarde}
 
-- **cEI**: out-degree of a directed h² network (12–45 Hz, 3 s windows), combined with the EI of the same window; highlighted from 0.6.
+- **cEI**: out-degree of a directed h² network (12–45 Hz, 3 s windows), combined with the EI of the same window; highlighted from 0.6. That EI is computed with the cEI (on its window, with the EI tab settings at that moment, noted with the computation): adjusting the EI afterwards does not change a cEI already computed; after the seizure marks are moved, [[↻ Recompute]] redoes it on the new window.
 - **PEI**: permutation entropy (order 3) under each channel; ratio of the postictal maximum to the ictal minimum; computed directly if seizure onset and end are annotated.
 - **h²**: non-linear connectivity (Wendling). On a seizure: directed links window by window, replayable in 3D. Interictally: node strength (mean of a channel's links).
 

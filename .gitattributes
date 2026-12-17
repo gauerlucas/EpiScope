@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Fichiers texte : fin de ligne LF partout, y compris sous Windows (les tests lisent le code ; Prettier écrit en LF)
+* text=auto eol=lf

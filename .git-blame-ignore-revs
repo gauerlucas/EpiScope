@@ -1,0 +1,4 @@
+# Commits de mise en forme seule, sautés par git blame (GitHub les saute aussi) :
+#   git blame --ignore-revs-file .git-blame-ignore-revs <fichier>
+# Refonte, étape 7 : code mis en forme par Prettier (#128)
+d55d30d6e79c758d34bd754c14d8ee5f3299f35c

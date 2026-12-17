@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extraction des textes français de l'interface (src/*.js, index.html) pour la traduction anglaise.
+"""Extraction des textes français de l'interface (src/*.js, src/imaging, src/store, index.html) pour la traduction anglaise.
 
     python3 tools/i18n_extract.py            → tools/i18n/fr_keys.json (clés à traduire) et l'état de assets/i18n_en.json
 
@@ -105,11 +105,11 @@ def segments(text):
 
 def extract():
     keys = {}
-    files = sorted(glob.glob(D('src', '*.js')) + glob.glob(D('src', 'imaging', '*.js')))
-    SKIP_FILES = {'legal.js', 'i18n.js'}   # textes rédigés dans les deux langues (classe notr) ; le moteur de traduction lui-même ; chemins SVG générés
+    files = sorted(glob.glob(D('src', '*.js')) + glob.glob(D('src', 'imaging', '*.js')) + glob.glob(D('src', 'store', '*.js')))
+    SKIP_FILES = {'legal.js', 'i18n.js', 'feedback_viewer.js'}   # textes rédigés dans les deux langues (classe notr) ; le moteur de traduction lui-même ; chemins SVG générés
     for f in files:
         if os.path.basename(f) in SKIP_FILES: continue
-        rel = os.path.relpath(f, ROOT)
+        rel = os.path.relpath(f, ROOT).replace(os.sep, '/')  # mêmes chemins sous Windows et Linux (fr_keys.json est versionné)
         for kind, text in Lexer(open(f, encoding='utf-8').read()).run():
             for seg in segments(text):
                 k = norm(seg.replace('&nbsp;', ' ').replace('&amp;', '&'))

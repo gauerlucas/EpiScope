@@ -71,7 +71,7 @@ with sync_playwright() as p:
     check(pg.evaluate("()=>SV.app.slices.frames.map(f=>f.key).join()") == 'axial,coronal,sagittal' and pg.evaluate("()=>SV.app.slices.insetCv.hidden"), 'retour aux coupes orthogonales, encart masqué')
     # ---- volet de la vue des crises
     pg.evaluate("()=>SV.app.openExploration(SV.app.dossier.explorations.find(e=>e.kind==='seeg').id, 'planif')"); pg.wait_for_timeout(1200)   # v3 : SEEG › Planification
-    pg.click('#btnDock'); pg.wait_for_timeout(2500)
+    pg.click("#paneSeg [data-pane=both]"); pg.wait_for_timeout(2500)
     check(pg.evaluate("()=>!document.getElementById('sliceDock').hidden && !!document.querySelector('#sliceDock .sv-slices canvas') && SV.app._ipHost===document.getElementById('sliceDock')"), 'volet « Coupes IRM » ouvert à côté de la 3D')
     # v4.5 : en planification, une seule image (T1 injecté, sinon T1, sinon FLAIR), sans superposition ; boutons rapides
     check(pg.evaluate("()=>SV.app._slvKey.startsWith('plan:') && !SV.app.slices.layers.some(l=>l.id.startsWith('ov:'))"), 'volet de la planification : une seule image, sans calque')
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1000); pg.screenshot(path=os.path.join(OUT, 'panel_dock.png'))
     pg.click('#btnPlanOpts'); pg.wait_for_timeout(300); pg.click('.plan-menu [data-a=wl]'); pg.wait_for_timeout(300)   # v4.5 : ◐ dans « Affichage ▾ »
     check(pg.evaluate("()=>!SV.app.ui.wl3d"), '◐ 3D refusé sans coupes IRM dans la vue (message)')
-    pg.click('#btnDock'); pg.wait_for_timeout(500)
+    pg.click("#paneSeg [data-pane='3d']"); pg.wait_for_timeout(500)
     check(pg.evaluate("()=>document.getElementById('sliceDock').hidden && !SV.app.slices"), 'volet refermé')
     ctx.close()
 print('erreurs console:', errs[:12] if errs else 'aucune')

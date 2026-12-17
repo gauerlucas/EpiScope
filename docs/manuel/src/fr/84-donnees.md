@@ -26,25 +26,25 @@ Le choix se change dans la liste des patients ([[Changer de répertoire…]]).
 
 Le mode navigateur est réservé aux essais : à la création d'un vrai patient dans ce mode, EpiScope le rappelle et demande au navigateur un stockage persistant.
 
-La bibliothèque en répertoire est organisée selon **BIDS** (*Brain Imaging Data Structure*, la norme des jeux de données de neuro-imagerie et d'EEG) : `dataset_description.json` à la racine, un répertoire `sub-<code>` par patient créé depuis la version 1.1, les tracés rangés par session sous leur nom BIDS. Les zones propres à EpiScope sont déclarées dans `.bidsignore`.
+La bibliothèque en répertoire est un jeu **BIDS** (*Brain Imaging Data Structure*, la norme des jeux de données de neuro-imagerie et d'EEG) : `dataset_description.json` et `.bidsignore` à la racine (zones propres à EpiScope), un répertoire `sub-<code>` par patient, les dérivés dans `derivatives/` et les sources dans `sourcedata/`. Chaque fichier porte un nom lisible fait d'entités BIDS : code du sujet, session, ce qu'il contient (`desc-…`) et son type ; jamais un identifiant interne ni le nom d'un fichier d'origine.
 
-| Dans le dossier d'un patient | Contenu |
+| Où | Contenu |
 |---|---|
-| `dossier.json` | Tout ce qui est saisi : identité, histoire, crises, staffs, électrodes, résultats et leur provenance. |
-| `ses-scalp1/eeg/`, `ses-seeg1/ieeg/`… | Tracés EEG et SEEG, tels qu'importés, nommés selon BIDS (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`). |
-| `ieeg/` | Calculs des tracés (rapport d'énergie, empreintes…), recalculables. Dans un dossier créé avant la version 1.1 : aussi les tracés eux-mêmes. |
-| `imaging/` | Images NIfTI (converties depuis le DICOM le cas échéant ; le DICOM n'est pas gardé). |
-| `gallery/`, `attachments/` | Captures, vidéos, pièces jointes. |
-| `derivatives/` | Anatomie du patient, modèles de tête, cartes calculées. |
-| `staff/` | Instantanés des staffs, tels que présentés. |
-| `history/` | Versions précédentes du dossier (compressées). |
-| `trash/` | Fichiers retirés, en attente dans la corbeille. |
+| `sub-HFAR0007/dossier.json` | Fiche d'index du dossier (le contenu est découpé dans `derivatives/episcope-…/`). |
+| `sub-HFAR0007/ses-seeg1/ieeg/`, `ses-scalp1/eeg/`… | Tracés, tels qu'importés (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`). |
+| `sub-HFAR0007/ses-preop/anat/`, `pet/` | Images NIfTI (converties depuis le DICOM le cas échéant ; le DICOM n'est pas gardé). |
+| `derivatives/episcope-clinical/`, `-semiology/`, `-ieeg/`, `-eeg/` `/sub-HFAR0007/` | Dossier découpé par entité, calculs des tracés (`…_desc-em…_epileptogenicity.json`), instantanés des staffs. |
+| `derivatives/episcope-anat/sub-HFAR0007/` | Anatomie, images dérivées et volumes (`…_desc-cavity_mask.nii.gz`), transformations (`…_from-FLAIR_to-T1w_mode-elastix_xfm.json.gz`), modèle de tête. |
+| `sourcedata/sub-HFAR0007/` | Identité, captures (`photo/`), vidéos (`video/`), pièces jointes (`documents/`), segmentations importées. |
+| `sub-HFAR0007/history/`, `trash/` | Versions précédentes du dossier ; fichiers retirés, en attente dans la corbeille. |
+
+Un dossier d'avant la 4.0 garde ses anciens répertoires (`imaging/`, `gallery/`, `attachments/`, `ieeg/`, `staff/`…) jusqu'à la carte *Rangement BIDS* du journal.
 
 ## Identité et anonymisation
 
 - **Code neutre** : préfixe du centre (réglé à l'initialisation de la bibliothèque, `HFAR` par défaut) + numéro. Il ne change jamais et ne contient rien d'identifiant.
 - **Zone Identité** : nom, prénom, date de naissance, IPP. Jamais dans un nom de fichier, un instantané de staff, un export anonymisé ou le journal. Le nom s'affiche dans l'application ; [[Masquer les noms]] le remplace par le code sur un poste (projection).
-- **Noms de fichiers d'origine** : les exports des logiciels d'acquisition portent souvent le nom du patient. EpiScope ne garde pas ce nom : les tracés sont renommés selon BIDS à l'import, les vidéos prennent un titre neutre. Pour un dossier ancien, la carte *Noms de fichiers d'origine* du journal fait le ménage.
+- **Noms de fichiers d'origine** : les exports des logiciels d'acquisition portent souvent le nom du patient. EpiScope ne garde pas ce nom : les tracés sont renommés selon BIDS à l'import, les vidéos prennent un titre neutre. Pour un dossier ancien, la carte *Rangement BIDS* du journal fait le ménage.
 - **Table de correspondance** : seule sortie de l'identité de tous les patients (CSV), notée au journal.
 - **Exports anonymisés** : dossier (identité retirée, en-têtes EDF anonymisés, sans vidéos), cohorte (codes), comptes rendus (case *masquer le nom*). Voir [Partager un dossier](@rapports#partager-un-dossier).
 

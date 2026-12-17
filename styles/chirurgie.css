@@ -1,0 +1,267 @@
+/* EpiScope — styles/chirurgie.css : chirurgie : intervention, résection, cavité.
+   Rangé par domaine (refonte, étape 5) : une règle va dans la feuille du domaine du module qui pose ses classes
+   (carte des domaines : tools/tests/test_map.py). Ordre des feuilles : index.html. */
+
+/* proposition chirurgicale */
+.surg-ed {
+  margin-top: 4px;
+}
+.surg-wrap {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.4fr);
+  gap: 10px;
+  align-items: start;
+}
+.surg-viz {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 90px;
+}
+.surg-viz img {
+  height: 120px;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.surg-leg i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin: 0 3px 0 8px;
+  vertical-align: middle;
+}
+@media (max-width: 1100px) {
+  .surg-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+.ssl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 2px 4px 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ssl-bar select {
+  max-width: 300px;
+}
+.ssl-leg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.ssl-leg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ssl-leg i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.ssl-warn {
+  padding: 2px 6px 6px;
+}
+.ssl-ip {
+  flex: 1;
+  min-height: 0;
+}
+.resect .rs-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 10px;
+}
+.rs-e {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.rs-e b {
+  min-width: 42px;
+  font-size: 12px;
+}
+.rs-c {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  font-size: 11px;
+  border: 1px solid var(--line2, #c8d2dc);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.rs-c.on {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+.rs-c.on.cavity {
+  background: #8e44ad;
+  border-color: #8e44ad;
+}
+.rs-c.margin {
+  border: 1.5px dashed #8e44ad;
+  color: #8e44ad;
+}
+.rs-c.on.manual::after {
+  content: '';
+}
+.rs-cav {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rs-run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.rs-run input[type='number'] {
+  width: 58px;
+}
+
+/* ---- écran de l'intervention : contacts et coupes côte à côte, légendes */
+.resect.with-slices {
+  padding-bottom: 10px;
+}
+.rs-cols {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1250px) {
+  .rs-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.rs-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 6px;
+  color: var(--muted);
+}
+.rs-leg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rs-sw {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  font-size: 11px;
+  border: 1px solid var(--line2, #c8d2dc);
+  color: var(--muted);
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+}
+.rs-sw.on {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+.rs-sw.on.cavity {
+  background: #8e44ad;
+  border-color: #8e44ad;
+}
+.rs-sw.margin {
+  border: 1.5px dashed #8e44ad;
+  color: #8e44ad;
+}
+.ssl-leg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+.ssl-g {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ssl-g i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-left: 6px;
+}
+.ssl-g .chip {
+  margin-right: 2px;
+}
+.ssl-g i.ssl-cav {
+  width: 16px;
+  height: 11px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  background-clip: padding-box;
+  outline: 1px solid #555;
+  outline-offset: -4px;
+}
+.surg-leg b {
+  color: var(--text);
+  font-weight: 600;
+}
+/* lot 5f — pré / post-opératoire aux plots (carte de la résection) */
+.rs-shift {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line2);
+}
+.rs-shift .rs-run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+.rs-sh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 4px;
+}
+.rs-she {
+  font-size: 11.5px;
+  padding: 0 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.rs-she.mid {
+  border-color: light-dark(#a8650f, #d98b2b);
+}
+.rs-she.hi {
+  border-color: light-dark(#b3261e, #f2857d);
+  background: light-dark(#fdecea, #4a1f1c);
+}
+.rs-shown button {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+/* retour du 15 déc. : images de l'intervention situées par rapport à sa date */
+.ssl-which {
+  padding: 2px 8px 6px;
+  line-height: 1.45;
+  color: var(--muted);
+}

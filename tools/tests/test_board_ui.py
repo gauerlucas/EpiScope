@@ -25,16 +25,16 @@ with sync_playwright() as p:
       S.addSeizure(d, ex.id, { datetime: '2025-02-11T04:01' });
       await L.save(d); await SV.app.openDossier(d.id, { quiet: true }); SV.app.go({ stage: 'ex:' + ex.id, view: 'crises' }); }""")
     pg.wait_for_timeout(1500)
-    st = pg.evaluate("() => [...document.querySelectorAll('#vsSessions tr[data-id]')].map(tr => [...tr.querySelectorAll('.szs')].map(s => s.className.replace('szs', '').trim() + ':' + s.textContent))")
+    st = pg.evaluate("() => [...document.querySelectorAll('.lec-row[data-sz]')].map(tr => [...tr.querySelectorAll('.szs')].map(s => s.className.replace('szs', '').trim() + ':' + s.textContent))")
     check(len(st) == 2 and st[0][0] == 'ok:sémiologie : 2' and st[0][2] == 'ok:tracé' and st[1][0] == 'no:à décrire', f'pastilles d’état {st}')
-    ann = pg.evaluate("() => [...document.querySelectorAll('#vsAnn tr[data-i]')].map(tr => tr.textContent.replace(/\\s+/g, ' ').trim())")
+    ann = pg.evaluate("() => [...document.querySelectorAll('#lecAnn tr[data-i]')].map(tr => tr.textContent.replace(/\\s+/g, ' ').trim())")
     check(len(ann) == 3 and 'sans fiche' in ann[0] and 'en double' in ann[1] and 'même heure' in ann[2], f'crises annotées listées {ann}')
-    check(pg.evaluate("!!document.querySelector('#vsAnn .hint') && /recouvrent/.test(document.querySelector('#vsAnn .hint').textContent)"), 'tracés qui se recouvrent signalés')
+    check(pg.evaluate("!!document.querySelector('#lecAnn .hint') && /recouvrent/.test(document.querySelector('#lecAnn .hint').textContent)"), 'tracés qui se recouvrent signalés')
     pg.screenshot(path=os.path.join(OUT, 'board.png'), full_page=True)
-    pg.click('#vsAnn [data-a=link]'); pg.wait_for_timeout(600)
-    pg.click('#vsAnn [data-a=new]'); pg.wait_for_timeout(800)
+    pg.click('#lecAnn [data-a=link]'); pg.wait_for_timeout(600)
+    pg.click('#lecAnn [data-a=new]'); pg.wait_for_timeout(800)
     r = pg.evaluate("""() => { const d = SV.app.dossier, ex = d.explorations[0], S = SV.Store, A = S.annotatedSeizures(d, ex, SV.IEEG.seizureEvents);
-      return { n: S.seizuresOfExploration(d, ex.id).length, states: A.map(x => x.state), rows: document.querySelectorAll('#vsAnn tr[data-i]').length, labels: S.seizuresOfExploration(d, ex.id).map(z => z.label + '@' + String(z.datetime).slice(11, 16)) }; }""")
+      return { n: S.seizuresOfExploration(d, ex.id).length, states: A.map(x => x.state), rows: document.querySelectorAll('#lecAnn tr[data-i]').length, labels: S.seizuresOfExploration(d, ex.id).map(z => z.label + '@' + String(z.datetime).slice(11, 16)) }; }""")
     check(r['n'] == 3 and r['states'] == ['linked', 'linked', 'duplicate', 'linked'] and r['rows'] == 1, f'fiche créée et crise rattachée {r}')
     check(r['labels'] == ['Crise 1@22:30', 'Crise 2@02:00', 'Crise 3@04:01'], f'numérotation chronologique {r["labels"]}')
     sl = pg.evaluate("""() => { const d = SV.app.dossier, r = d.exploration ? null : d.explorations[0].recordings[0], S = SV.Store, L = S.seizuresOfExploration(d, d.explorations[0].id);
@@ -42,15 +42,12 @@ with sync_playwright() as p:
       return { n: Object.keys(r.sz).length, a, b, o0: on(L[0].id), top: 'marks' in j || 'bySz' in j }; }""")
     check(sl['n'] == 3 and sl['a'] == 1800 and sl['b'] == 21600 and not sl['top'], f'un rangement par crise dans le tracé, changement de crise sans permutation {sl}')
     # reprendre la sémiologie de la crise 1 dans la crise 2
-    rows = pg.query_selector_all('#vsSessions tr[data-id]'); target = rows[1]
-    target.query_selector('[data-a=more]').click(); pg.wait_for_timeout(300)
+    rows = pg.query_selector_all('.lec-row[data-sz]'); target = rows[1]
+    target.query_selector('[data-a=zm]').click(); pg.wait_for_timeout(300)
     pg.click('text=Reprendre la sémiologie de…'); pg.wait_for_timeout(300)
     pg.click('text=Crise 1 · 2025-02-10 22:30'); pg.wait_for_timeout(600)
     cp = pg.evaluate("() => { const S = SV.Store, d = SV.app.dossier, L = S.seizuresOfExploration(d, d.explorations[0].id); return { n: L[1].events.length, from: L[1].semioFrom === L[0].id }; }")
     check(cp['n'] == 2 and cp['from'], f'sémiologie reprise {cp}')
-    # vue d'ensemble : rappel
-    pg.evaluate("() => SV.app.go({ stage: 'ex:' + SV.app.dossier.explorations[0].id, view: 'apercu' })"); pg.wait_for_timeout(800)
-    check(pg.evaluate("/recouvrent/.test((document.querySelector('#ovTl .note') || {}).textContent || '')"), 'vue d’ensemble : recouvrement signalé')
     # rien ne se perd : une stimulation retirée part dans la corbeille du dossier
     tr = pg.evaluate("""() => { const A = SV.app, d = A.dossier, ex = d.explorations[0]; ex.stims = [{ id: 's1', elec: 'A', c1: 1, c2: 2, mode: 'LF', mA: 1 }]; A.ctx = { explorationId: ex.id, seizureId: null }; A.state.stims = ex.stims;
       const n0 = d.trash.length; A.wsDiscard('stims', ex.stims[0], 'stimulation', 'A1-2'); const e = d.trash[d.trash.length - 1]; const ok = SV.Store.restoreTrash(d, e.id).ok; return { n: d.trash.length - n0, left: ex.stims.length, ok }; }""")

@@ -53,7 +53,20 @@ with sync_playwright() as p:
 
     # ---------------------------------------------------------------- versions de recalage dans les étapes de l'image
     pg.evaluate("() => SV.app.go({ stage: 'dossier', view: 'imagerie' })"); pg.wait_for_timeout(2500)
+    # le volet de droite du poste de travail replié (body.right-collapsed) ne masque pas les post-traitements de l'Imagerie
+    rb = pg.evaluate("async () => { document.body.classList.add('right-collapsed'); await SV.app.renderImaging(); const r = document.querySelector('.im-rbody'); const v = r ? [getComputedStyle(r).display, r.offsetHeight] : null; document.body.classList.remove('right-collapsed'); return v; }")
+    check(rb and rb[0] != 'none' and rb[1] > 50, f'post-traitements visibles quand le volet droit du poste de travail est replié {rb}')
     pg.evaluate("async (id) => { const A = SV.app; A.ui.imOpen = A.ui.imOpen || {}; A.ui.imOpen[id] = true; await A.renderImaging(); }", ids['pet']); pg.wait_for_timeout(1500)
+    # nom libre d'une image : « TEP-DOPA » écrit sur la TEP (le type reste TEP), une image « autre » nommée « ASL » a sa catégorie
+    mn = pg.evaluate("""async (id) => { const A = SV.app, S = SV.Store, d = A.dossier, sleep = ms => new Promise(r => setTimeout(r, ms)), im = S.byId(d.imaging, id), it = () => document.querySelector('.im-item[data-id="' + id + '"]'); A.ui.imGroup = 'type'; await A.renderImaging(); await sleep(500);
+      const inp = it().querySelector('input[data-f=modalityName]'), ph = inp.placeholder, sug = [...document.querySelectorAll('#imModNames option')].map(o => o.value); inp.value = 'TEP-DOPA'; inp.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900);
+      const head = it().querySelector('.im-h b').textContent, cat = it().closest('details.im-cat').querySelector('summary b').textContent, tools = !!document.querySelector(`.im-pipe[data-im='${id}']`);
+      let o = null; A.edit({ kind: 'imaging', text: 'essai : image autre' }, () => { o = S.addImaging(d, { modality: 'other', date: '2021-02-10', label: SV.BIDS.imagingLabel({ modality: 'other', timepoint: 'preop', date: '2021-02-10' }) }); S.setImagingField(o, 'modalityName', 'ASL'); }); await A.renderImaging(); await sleep(600);
+      const cats = [...document.querySelectorAll('details.im-cat > summary b')].map(b => b.textContent), lab = o.label, sug2 = [...document.querySelectorAll('#imModNames option')].map(x => x.value).slice(0, 2);
+      A.edit({ kind: 'imaging', text: 'essai retiré' }, () => { d.imaging.splice(d.imaging.indexOf(o), 1); S.setImagingField(im, 'modalityName', ''); }); await A.renderImaging(); await sleep(600);
+      return { ph, nsug: sug.length, head, cat, tools, mod: im.modality, cats, lab, sug2, back: it().querySelector('.im-h b').textContent }; }""", ids['pet'])
+    check(mn['ph'].startswith('nom libre') and mn['nsug'] >= 10 and mn['head'] == 'TEP-DOPA' and mn['cat'] == 'TEP' and mn['mod'] == 'PET' and mn['tools'], f'nom libre d’une image : « TEP-DOPA » affiché, l’image reste une TEP avec ses outils {mn["head"]} / {mn["cat"]}')
+    check('ASL' in mn['cats'] and mn['lab'] == 'ASL · preop · 2021-02-10' and sorted(mn['sug2']) == ['ASL', 'TEP-DOPA'] and mn['back'] == 'TEP-FDG', f'image « autre » nommée : sa catégorie, son libellé, noms du dossier proposés d’abord {mn["cats"]} {mn["sug2"]}')
     r = pg.evaluate("(id) => { const p = document.querySelector(`.im-pipe[data-im='${id}']`); if (!p) return null; return { btn: [...p.querySelectorAll('[data-step]')].map(b => b.textContent.trim()), grp: p.querySelectorAll('.rv-grp button').length, act: [...p.querySelectorAll('button.rv.act')].map(b => b.dataset.step), tools: !!document.querySelector('.rv-tools') }; }", ids['pet'])
     print('étapes', r)
     check(r and r['grp'] == 3 and any('recalée (rapide)' in t for t in r['btn']) and any('recalée (précise)' in t for t in r['btn']) and any('recalée (repères)' in t for t in r['btn']) and len(r['act']) == 1 and r['tools'], f'étapes de l’image : trois versions de recalage groupées (rapide, repères, précise), une en service {r}')
@@ -64,6 +77,17 @@ with sync_playwright() as p:
     check(r['key'] == 'd:' + ids['fine'] and r['img'] == ids['fine'] and r['coreg'], f'clic sur « recalée (précise) » : en service sans recalcul, le rigide reste {r}')
     pg.evaluate("() => document.querySelector('.rv-tools [data-rv=val]').click()"); pg.wait_for_timeout(800)
     check(pg.evaluate("(a) => !!SV.Store.byId(SV.app.dossier.imaging, a.fine).derived.validated", ids), 'version précise validée depuis les étapes')
+    # retour de l'auteur (4 décembre) : une seule carte « Images », rangée par temps (le plus récent en haut) ou par type ; plus de carte « Images par temps » à part
+    tb = pg.evaluate("""async () => { const A = SV.app, S = SV.Store, d = A.dossier, sleep = ms => new Promise(r => setTimeout(r, ms)); let extra = null;
+      A.edit({ kind: 'imaging', text: 'essai : image plus récente' }, () => { extra = S.addImaging(d, { modality: 'FLAIR', date: '2024-03-01', label: 'FLAIR · preop · 2024-03-01' }); }); A.ui.imGroup = 'time'; await A.renderImaging(); await sleep(400);
+      const card = document.querySelector('.im-images'), G = [...card.querySelectorAll('details.im-cat')], heads = G.map(g => g.querySelector('summary b').textContent), B = S.imagesBoard(d), cw = card.getBoundingClientRect();
+      const out = { cards: document.querySelectorAll('#imTimes, .im-times').length, groups: G.length, np: B.points.length, heads, items: card.querySelectorAll('.im-item').length, n: d.imaging.filter(x => !x.derived).length, chips: [...card.querySelectorAll('.im-item .im-h .tm, .im-item .im-h .badge')].map(x => x.textContent.trim()), firstHas: !!G[0].querySelector('.im-item[data-id="' + extra.id + '"]'),
+        seg: [...card.querySelectorAll('.im-group button')].map(b => [b.textContent, b.classList.contains('on')]), cut: [...card.querySelectorAll('.im-item .im-sub')].filter(x => x.scrollWidth > x.clientWidth + 1).length, over: [...card.querySelectorAll('.im-item, summary, .im-h > *')].filter(e => e.getBoundingClientRect().right > cw.right + 1).length };
+      card.style.width = '250px'; card.style.boxSizing = 'border-box'; { const c2 = card.getBoundingClientRect(); out.narrowOver = [...card.querySelectorAll('.im-item, summary, .im-h > *')].filter(e => e.getBoundingClientRect().right > c2.right + 1).length; } card.style.width = '';
+      card.querySelector('.im-group [data-g=type]').click(); await sleep(500); out.types = [...document.querySelectorAll('.im-images details.im-cat > summary b')].map(b => b.textContent); out.typeItems = document.querySelectorAll('.im-images .im-item').length;
+      A.edit({ kind: 'imaging', text: 'essai retiré' }, () => { d.imaging.splice(d.imaging.indexOf(extra), 1); }); A.ui.imGroup = 'time'; await A.renderImaging(); await sleep(300); return out; }""")
+    check(tb['cards'] == 0 and tb['groups'] == tb['np'] and tb['groups'] >= 2 and tb['items'] == tb['n'] and tb['firstHas'] and tb['heads'][0] == '01/03/2024' and 'référence' in tb['chips'] and len(tb['chips']) == tb['items'] and tb['seg'] == [['par temps', True], ['par type', False]] and tb['over'] == 0 and tb['cut'] == 0 and tb['narrowOver'] == 0 and all(len(c) <= 12 for c in tb['chips']), f'Imagerie : une seule carte « Images », par temps, le plus récent en haut, une pastille de lien par image {tb["heads"]} {tb["chips"]} coupés {tb["cut"]} débordent {tb["over"]}')
+    check('FLAIR' in tb['types'] and 'T1' in tb['types'] and 'TEP' in tb['types'] and tb['typeItems'] == tb['n'], f'« par type » : les mêmes images rangées par type {tb["types"]}')
     n0 = pg.evaluate("(a) => SV.Store.regVersions(SV.app.dossier, SV.Store.byId(SV.app.dossier.imaging, a.pet)).length", ids)
     pg.evaluate("(a) => { const b = document.querySelector(`.im-pipe[data-im='${a.pet}'] .rv-grp button`); b.click(); }", ids); pg.wait_for_timeout(1200)
     pg.evaluate("async (id) => { const A = SV.app; A.ui.imOpen[id] = true; await A.renderImaging(); }", ids['pet']); pg.wait_for_timeout(1000)
@@ -132,7 +156,7 @@ with sync_playwright() as p:
         const g = M4.apply(gi, w[0], w[1], w[2]).map(Math.round); const l = g[0] >= 0 && g[1] >= 0 && g[2] >= 0 && g[0] < gx && g[1] < gy && g[2] < gz ? G.data[g[0] + gx * (g[1] + gy * g[2])] : 0; if (!((l >= 1 && l <= 162) || l === 200)) csf++; }
       return { label: v.label, ml: v.derived.ml, method: v.derived.method, side: v.derived.side, left, right, csf, file: v.file, layer: (A.slvState().extraLabs || []).includes('vol:' + v.id), id: v.id, back: !!document.querySelector('#imPanel .sv-slices canvas'), dlg: !!document.querySelector('.vb-dlg.vb2') }; }""", ids)
     print('volume', r)
-    check(r and r['label'] == 'Lésion frontale' and r['ml'] > 0 and r['method'] == 'brush' and r['side'] == 'L' and r['left'] > 0 and r['right'] == 0 and r['file'].startswith('derivatives/vol/'), f'volume enregistré : masque d’exclusion, dans l’hémisphère gauche seul, dans derivatives/ {r}')
+    check(r and r['label'] == 'Lésion frontale' and r['ml'] > 0 and r['method'] == 'brush' and r['side'] == 'L' and r['left'] > 0 and r['right'] == 0 and r['file'].startswith('derivatives/episcope-anat/') and '_desc-' in r['file'] and r['file'].endswith('_mask.nii.gz'), f'volume enregistré : masque d’exclusion, dans l’hémisphère gauche seul, dans derivatives/ {r}')
     check(r and r['csf'] == 0, f'volume limité à la substance grise et blanche segmentées (aucun voxel de LCR ni hors cerveau) {r and r["csf"]}')
     check(r and r['layer'] and r['back'] and not r['dlg'], 'volume affiché comme calque ; fenêtre fermée, coupes de l’écran Imagerie remontées')
     # deux hémisphères dans la même fenêtre : un trait de chaque côté sur l'axiale et la coronale → volume bilatéral
@@ -189,7 +213,7 @@ with sync_playwright() as p:
     r = pg.evaluate("() => ({ rows: document.querySelectorAll('#imVols .vol-row').length, brush: !!document.querySelector('#imVols [data-a=brush]'), mni: !!document.querySelector('#imMniQc [data-a=qc]') })")
     check(r['rows'] == 2 and r['brush'] and r['mni'], f'écran Imagerie : cartes « Volumes » (pinceau 3D) et « Recalage dans le MNI » {r}')
     tb = pg.evaluate("() => { const vis = () => [...document.querySelectorAll('#scr-imaging .im-rbody [data-tab]')].filter(c => !c.hidden).map(c => c.dataset.tab); const a = vis(); document.querySelector('#scr-imaging [data-imtab=vols]').click(); const b = vis(); const w = document.querySelector('#scr-imaging .scr-inner').getBoundingClientRect().width; return { tabs: document.querySelectorAll('#scr-imaging [data-imtab]').length, a, b, w, vw: innerWidth }; }")
-    check(tb['tabs'] == 4 and set(tb['a']) == {'anat'} and set(tb['b']) == {'vols'} and tb['w'] > tb['vw'] - 80, f'post-traitements en onglets (une famille visible), écran sur toute la largeur {tb}')
+    check(tb['tabs'] == 5 and set(tb['a']) == {'anat'} and set(tb['b']) == {'vols'} and tb['w'] > tb['vw'] - 80, f'post-traitements en onglets (une famille visible), écran sur toute la largeur {tb}')
 
     # ---------------------------------------------------------------- contrôle du recalage MNI
     pg.evaluate("() => { SV.app._mqT = null; return SV.app.mniQcDialog(); }"); pg.wait_for_timeout(4000)
@@ -220,6 +244,23 @@ with sync_playwright() as p:
     t = pg.evaluate("() => document.querySelector('.pr-lbx .pr-lbx-t').textContent")
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     check(t.startswith('2 / 2') and not pg.evaluate("() => !!document.querySelector('.pr-lbx')"), f'galerie agrandissable : image suivante au clavier, Échap ferme ({t})')
+
+    # ---------------------------------------------------------------- lot 5e : changer de référence — tout ce qui est écrit dans son repère la suit
+    rx = pg.evaluate("""async (ids) => { const A = SV.app, S = SV.Store, L = SV.Library, d = A.dossier, M4 = SV.Mat4, sleep = ms => new Promise(r => setTimeout(r, ms)), t1 = S.byId(d.imaging, ids.t1), ex = S.byId(d.explorations, ids.ex);
+      const v0 = await A.imagingVolume(t1), u8 = await SV.Nifti.encodeGz(v0); let n2 = null, vol = S.volumes(d)[0], roi = null;
+      A.edit({ kind: 'imaging', text: 'essai : seconde T1, électrode, ROI' }, () => { n2 = S.addImaging(d, { modality: 'T1', timepoint: 'preop', date: '2021-03-01', label: 'T1 bis', bytes: u8.length, dims: v0.dims, pixdim: v0.pixdim }); n2.file = 'imaging/' + n2.id + '.nii.gz';
+        const g = S.addRegVersion(d, n2, { T: [1, 0, 0, 5, 0, 1, 0, 0, 0, 0, 1, -2, 0, 0, 0, 1], refId: t1.id, method: 'rigide' }); S.setValidated(g, true, 'essai');
+        ex.electrodes = (ex.electrodes || []).concat([{ id: S.uid('e'), name: 'Z', hemi: 'L', nContacts: 3, real: { refId: t1.id, tip: [-30, 0, 0], entry: [-60, 0, 0], contacts: [[-30, 0, 0], [-33.5, 0, 0], [-37, 0, 0]], source: 'manual', checked: true, status: 'ok' } }]); roi = S.addRoi(d, { p: [10, 10, 10], label: 'ROI essai' }); });
+      await L.writeFile(d, n2.file, u8); if (A.ctx && A.ctx.explorationId === ex.id) { A.state.electrodes = S.toWorkspace(d, A.ctx).electrodes; if (A.rebuildElectrodes) A.rebuildElectrodes(); }
+      const el = () => ex.electrodes.find(e => e.name === 'Z'), w = async im => { A._volCache = new Map(); const v = await A.imagingVolume(im); return [v.affine[3], v.affine[7], v.affine[11]].map(x => Math.round(x * 100) / 100); }, w0 = vol ? await w(vol) : null;
+      const pick = async id => { A.go({ stage: 'dossier', view: 'imagerie' }); await sleep(800); (A.ui.imOpen = A.ui.imOpen || {})[id] = true; A.renderImaging(); await sleep(500); const r = document.querySelector('.im-item[data-id="' + id + '"] [data-ref]'); if (!r) return false; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1500); return true; };
+      const ok1 = await pick(n2.id), ref1 = S.refImaging(d).id === n2.id, c1 = el().real.contacts[0].slice(), r1 = roi.p.slice(), fr1 = vol ? !!(vol.derived.frame && vol.derived.world === n2.id) : null, w1 = vol ? await w(vol) : null, mv = el().real.moved, tr1 = SV.Trust.of.electrode(d, ex, el()).status;
+      const ok2 = await pick(t1.id), ref2 = S.refImaging(d).id === t1.id, c2 = el().real.contacts[0].slice(), fr2 = vol ? !vol.derived.frame : null, w2 = vol ? await w(vol) : null;
+      return { ok1, ref1, c1, r1, fr1, w0, w1, mv: mv && [mv.from === t1.id, mv.validated], tr1, ok2, ref2, c2, fr2, w2, r2: roi.p, vol: !!vol }; }""", ids)
+    near = lambda a, b: all(abs(x - y) < 0.03 for x, y in zip(a, b))
+    check(rx['ok1'] and rx['ref1'] and near(rx['c1'], [-35, 0, 2]) and near(rx['r1'], [5, 10, 12]) and rx['mv'] == [True, True] and rx['tr1'] == 'validated', f'nouvelle référence : plots et ROI ré-exprimés par le recalage rigide (les mêmes points du cerveau), origine notée {rx["c1"]} {rx["r1"]} {rx["tr1"]}')
+    check((not rx['vol']) or (rx['fr1'] and near(rx['w1'], [rx['w0'][0] - 5, rx['w0'][1], rx['w0'][2] + 2])), f'volume dessiné : fichier inchangé, placé dans le nouveau repère à la lecture {rx["w0"]} → {rx["w1"]}')
+    check(rx['ok2'] and rx['ref2'] and near(rx['c2'], [-30, 0, 0]) and near(rx['r2'], [10, 10, 10]) and ((not rx['vol']) or (rx['fr2'] and near(rx['w2'], rx['w0']))), f'retour à la première référence : tout revient {rx["c2"]} {rx["w2"]}')
 
     errs2 = [e for e in errs if 'favicon' not in e and 'ResizeObserver' not in e]
     check(not errs2, f'aucune erreur dans la console {errs2[:4]}')

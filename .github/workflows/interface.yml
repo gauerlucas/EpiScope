@@ -1,0 +1,39 @@
+# EpiScope — ligne v4 : le filet de sécurité de la refonte, à la demande seulement (onglet Actions › Interface (v4) ›
+# Run workflow) : ~30 min de quota par lancement. Au quotidien, ce test est lancé hors de GitHub avant chaque fusion
+# (docs/V4.md). Construit le sujet synthétique complet puis vérifie que « regarder n'écrit rien » (Playwright, Chromium).
+# Aucune donnée de patient : tout est généré par tools/tests/synth_full.py.
+name: Interface (v4)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  regarder:
+    name: Regarder n'écrit rien
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+      - name: Dépendances
+        run: |
+          pip install playwright numpy pydicom
+          python -m playwright install --with-deps chromium
+      - name: Construction de l'application
+        run: python tools/build.py
+      - name: Sujet synthétique complet, puis parcours en lecture seule
+        run: python tools/tests/test_readonly_ui.py
+        env:
+          READONLY_REPORT: readonly.json
+      - name: Constat pas par pas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regarder-n-ecrit-rien
+          path: readonly.json
+          if-no-files-found: ignore

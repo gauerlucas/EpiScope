@@ -66,9 +66,10 @@ with sync_playwright() as p:
     did = pg.evaluate("SV.app.dossier.id")
     pg.evaluate("async () => { await SV.app.closeDossier(); SV.app.go({ stage: 'patients' }); }"); pg.wait_for_timeout(1200)
     if pg.evaluate("!!document.getElementById('pTrash')"):
-        pg.click(f'tr[data-id="{did}"] [data-a=del]'); pg.wait_for_timeout(1500)
+        pg.click(f'tr[data-id="{did}"] [data-a=more]'); pg.wait_for_timeout(300); pg.click('.ctx-menu .ctx-item.danger'); pg.wait_for_timeout(1500)
         lst = pg.evaluate("async () => ({ live: (await SV.Library.list()).map(x => x.id), del: (await SV.Library.list({ deleted: true })).map(x => x.id) })")
         check(did not in lst['live'] and did in lst['del'], 'patient mis à la corbeille de la bibliothèque')
+        if not pg.is_visible('#pTrash'): pg.click('#pLib'); pg.wait_for_timeout(400)
         pg.click('#pTrash'); pg.wait_for_timeout(800); pg.screenshot(path=os.path.join(OUT, 'safety_libtrash.png'))
         pg.click(f'.sf-libtrash tr[data-id="{did}"] [data-a=undel]'); pg.wait_for_timeout(1200)
         check(did in pg.evaluate("async () => (await SV.Library.list()).map(x => x.id)"), 'patient restauré')

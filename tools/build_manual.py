@@ -54,7 +54,11 @@ def load_refs():
         elif s[j] == '}':
             d -= 1
             if not d: break
-    return json.loads(s[i:j + 1])
+    # depuis la mise en forme Prettier, l'objet est un littéral JavaScript (clés sans guillemets) : lu par Node
+    import subprocess
+    out = subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(eval("(" + require("fs").readFileSync(0, "utf8") + ")")))'],
+                         input=s[i:j + 1], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
 REFS = load_refs()
 
 def ref_html(k):

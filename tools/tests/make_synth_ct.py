@@ -2,12 +2,24 @@
 """Scanner post-implantation synthétique à partir d'un T1 réel (tests de SV.CTElec) :
 crâne, cerveau, électrodes DIXI (plots 2 mm au pas de 3,5 mm, fils, vis d'ancrage), flou de reconstruction, bruit.
 Sorties : ct.nii.gz (grille 0,6 mm, champ et orientation différents du T1), truth.json (plots en monde T1),
-brainmask.nii.gz (grille du T1, cerveau dilaté)."""
-import json, sys, numpy as np, nibabel as nib
+brainmask.nii.gz (grille du T1, cerveau dilaté).
+Sans T1 d'exemple (brainchop v3, hors dépôt) ou avec --fantome : T1 fantôme entièrement synthétique (tête ellipsoïde, scalp,
+crâne, LCR, substance grise et blanche), écrit aussi en t1.nii.gz — c'est lui qu'utilisent les tests d'interface.
+    python3 tools/tests/make_synth_ct.py <dossier> [--fantome]"""
+import json, os, sys, numpy as np, nibabel as nib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from phantom import phantom
 from scipy import ndimage as ndi
-out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/claude-0/ct'
-t1 = nib.load('/home/claude/neuroneural/brainchop/v3/data/t1_c.nii.gz'); lab = np.asarray(nib.load('/home/claude/neuroneural/brainchop/v3/data/labels.nii.gz').dataobj).astype(np.int16)
-A1 = t1.affine; T1 = np.asarray(t1.dataobj).astype(np.float32)
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+out = args[0] if args else '/tmp/claude-0/ct'; os.makedirs(out, exist_ok=True)
+EX_T1, EX_LAB = '/home/claude/neuroneural/brainchop/v3/data/t1_c.nii.gz', '/home/claude/neuroneural/brainchop/v3/data/labels.nii.gz'
+
+
+if '--fantome' in sys.argv or not os.path.exists(EX_T1):
+    T1, lab, A1 = phantom(); nib.save(nib.Nifti1Image(T1, A1), f'{out}/t1.nii.gz')
+else:
+    t1 = nib.load(EX_T1); lab = np.asarray(nib.load(EX_LAB).dataobj).astype(np.int16)
+    A1 = t1.affine; T1 = np.asarray(t1.dataobj).astype(np.float32)
 brain = ndi.binary_fill_holes(lab > 0); head = ndi.binary_fill_holes(ndi.binary_closing(T1 > 25, iterations=3))
 brain_d = ndi.binary_dilation(brain, iterations=3)
 skull = ndi.binary_dilation(brain, iterations=8) & ~ndi.binary_dilation(brain, iterations=2) & head

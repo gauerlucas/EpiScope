@@ -26,25 +26,25 @@ The choice can be changed from the patient list ([[Change directory…]]).
 
 Browser mode is meant for trying things out: when a real patient is created in this mode, EpiScope says so and asks the browser for persistent storage.
 
-A folder library is organised according to **BIDS** (*Brain Imaging Data Structure*, the standard for neuroimaging and EEG datasets): `dataset_description.json` at the root, one `sub-<code>` folder per patient created since version 1.1, recordings stored by session under their BIDS name. EpiScope's own areas are declared in `.bidsignore`.
+A folder library is a **BIDS** dataset (*Brain Imaging Data Structure*, the standard for neuroimaging and EEG datasets): `dataset_description.json` and `.bidsignore` at the root (EpiScope's own areas), one `sub-<code>` folder per patient, derivatives in `derivatives/` and sources in `sourcedata/`. Each file has a readable name made of BIDS entities: subject code, session, what it holds (`desc-…`) and its type; never an internal identifier nor an original file name.
 
-| In a patient's folder | Content |
+| Where | Content |
 |---|---|
-| `dossier.json` | Everything entered: identity, history, seizures, meetings, electrodes, results and their provenance. |
-| `ses-scalp1/eeg/`, `ses-seeg1/ieeg/`… | EEG and SEEG recordings, as imported, named according to BIDS (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`). |
-| `ieeg/` | Recording computations (energy ratio, fingerprints…), recomputable. In a record created before version 1.1: also the recordings themselves. |
-| `imaging/` | NIfTI images (converted from DICOM if needed; the DICOM is not kept). |
-| `gallery/`, `attachments/` | Screenshots, videos, attachments. |
-| `derivatives/` | Patient anatomy, head models, computed maps. |
-| `staff/` | MDT meeting snapshots, as presented. |
-| `history/` | Previous versions of the record (compressed). |
-| `trash/` | Removed files, waiting in the bin. |
+| `sub-HFAR0007/dossier.json` | Index file of the record (the content is split in `derivatives/episcope-…/`). |
+| `sub-HFAR0007/ses-seeg1/ieeg/`, `ses-scalp1/eeg/`… | Recordings, as imported (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`). |
+| `sub-HFAR0007/ses-preop/anat/`, `pet/` | NIfTI images (converted from DICOM if needed; the DICOM is not kept). |
+| `derivatives/episcope-clinical/`, `-semiology/`, `-ieeg/`, `-eeg/` `/sub-HFAR0007/` | Record split by entity, recording computations (`…_desc-em…_epileptogenicity.json`), MDT snapshots. |
+| `derivatives/episcope-anat/sub-HFAR0007/` | Anatomy, derived images and volumes (`…_desc-cavity_mask.nii.gz`), transforms (`…_from-FLAIR_to-T1w_mode-elastix_xfm.json.gz`), head model. |
+| `sourcedata/sub-HFAR0007/` | Identity, screenshots (`photo/`), videos (`video/`), attachments (`documents/`), imported segmentations. |
+| `sub-HFAR0007/history/`, `trash/` | Previous versions of the record; removed files waiting in the bin. |
+
+A record from before 4.0 keeps its old folders (`imaging/`, `gallery/`, `attachments/`, `ieeg/`, `staff/`…) until the *Rangement BIDS* card of the log.
 
 ## Identity and anonymisation {#identite-et-anonymisation}
 
 - **Neutral code**: centre prefix (set when the library is initialised, `HFAR` by default) + number. It never changes and contains nothing identifying.
 - **Identity area**: last name, first name, date of birth, hospital ID. Never in a file name, a meeting snapshot, an anonymised export or the log. The name is shown in the application; [[Hide names]] replaces it with the code on a computer (projection).
-- **Original file names**: exports from acquisition software often carry the patient's name. EpiScope does not keep that name: recordings are renamed according to BIDS on import, videos get a neutral title. For an older record, the *Original file names* card of the log tidies up.
+- **Original file names**: exports from acquisition software often carry the patient's name. EpiScope does not keep that name: recordings are renamed according to BIDS on import, videos get a neutral title. For an older record, the *Rangement BIDS* card of the log tidies up.
 - **Correspondence table**: the only way out for the identity of all patients (CSV), noted in the log.
 - **Anonymised exports**: record (identity removed, EDF headers anonymised, no videos), cohort (codes), reports (*hide the name* box). See [Sharing a record](@rapports#partager-un-dossier).
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Parcours complet : phase 1 (3 crises), staff post-phase 1 (concordance, hypothèses du modèle, décision SEEG →
 exploration + schéma), SEEG (stimulations, quantification), staff post-SEEG (révision d'hypothèse), compte rendu."""
-import os, json, tempfile
+import os, sys, json, tempfile
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'dist', 'screenshots'); os.makedirs(OUT, exist_ok=True)
@@ -58,8 +58,11 @@ with sync_playwright() as p:
         pg.click('.report-dlg .ok')
     rp2 = os.path.join(OUT, 'dossier_report.html'); dl2.value.save_as(rp2); print('rapport du dossier', os.path.getsize(rp2), 'octets')
     txt = open(rp2, encoding='utf-8').read(); print('titres :', [re.sub('<[^>]+>', '', t)[:60] for t in re.findall(r'<h[23][^>]*>(.*?)</h[23]>', txt)][:40])
+    for f in (rp, rp2):   # plus de bouton « copier » dans les rapports exportés
+        if 'ClipboardItem' in open(f, encoding='utf-8').read(): errs.append('bouton « copier » dans ' + os.path.basename(f))
     print('contexte restauré :', pg.evaluate("()=>[SV.app.ui.screen, JSON.stringify(SV.app.ctx)]"))
     print(pg.evaluate("()=>SV.app.meetingText(SV.app.currentMeeting())")[:900])
     pg.evaluate("SV.app.showScreen('dossier')"); pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(OUT, 'v2_dossier2.png'))
     ctx.close()
 print('erreurs console:', errs[:12] if errs else 'aucune')
+sys.exit(1 if errs else 0)

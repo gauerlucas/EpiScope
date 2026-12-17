@@ -32,7 +32,7 @@ lead: Six étapes, dix minutes. À la fin, vous aurez un patient, une crise déc
 
 3. **Décrire une crise** <span class="time">4 min</span>
 
-    Cliquez sur l'étape **Phase 1** dans la barre du haut, puis sur l'onglet [[Crises]] et sur [[+ Crise]]. L'écran de saisie s'ouvre.
+    Cliquez sur l'étape **Phase 1** dans la barre du haut, puis sur [[＋ Crise]] (Vue d'ensemble, ou liste des crises de l'onglet [[Crises]]). L'écran de saisie s'ouvre.
 
     - Lancez la vidéo de la crise et appuyez sur <kbd>Espace</kbd> au moment du premier signe : c'est t = 0. Le chronomètre tourne avec la vidéo ; <kbd>Espace</kbd> le met en pause et le relance.
     - Pour chaque signe, tapez ses premières lettres (« épig », « automat », « dyston »…) puis <kbd>Entrée</kbd>. Le signe est horodaté au temps du chronomètre.
@@ -40,11 +40,11 @@ lead: Six étapes, dix minutes. À la fin, vous aurez un patient, une crise déc
 
     ![L'écran d'une crise : la saisie à gauche, le cerveau en 3D au centre, les résultats à droite, la frise des signes en bas.](shot:crise-workspace)
 
-    Pas de vidéo sous la main ? Choisissez le mode [[Séquence]] (l'ordre des signes suffit) ou [[Manuel]] (temps recopiés d'un compte rendu).
+    Pas de vidéo sous la main ? Saisissez les signes dans l'ordre, puis ajustez leurs temps sur la frise (glisser une barre la déplace).
 
 4. **Lire le résultat** <span class="time">2 min</span>
 
-    Appuyez sur [[▶ Lecture]] : la crise se rejoue sur le cerveau. Les régions s'allument quand elles deviennent plausibles, le réseau se dessine entre elles. À droite :
+    Appuyez sur [[▶ Lecture]] : la crise se rejoue sur le cerveau. Les régions s'allument quand elles deviennent plausibles, le réseau se dessine entre elles. À droite, après [[Analyse visuelle]] et [[Quantifications]] (EEG de la crise) :
 
     - [[Réseau à t]] liste les régions plausiblement actives à l'instant affiché ;
     - [[Origine]] classe les régions d'où la crise peut être partie, avec la latéralisation ;

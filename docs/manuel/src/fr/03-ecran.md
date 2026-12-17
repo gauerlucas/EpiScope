@@ -68,7 +68,8 @@ Partout où des coupes d'IRM sont affichées (écran Imagerie, volet [[Coupes IR
 
 ## Adapter l'affichage
 
-- **Densité** : [[⋯]] › *Densité de l'affichage* : compacte pour un portable, large pour un grand écran ou un vidéoprojecteur.
+- **Densité** : [[⋯]] › *Densité de l'affichage*. *Automatique* (par défaut) passe en compacte quand la fenêtre fait moins de 1000 px de haut ou 1400 px de large (écran 1280 × 1024, portable) : barres, en-têtes, chrono et frise plus fins, liste des crises sur la ligne des onglets — les vues gardent la place. *Normale* garde les barres d'origine. *Projection* (salle de réunion, écran en basse résolution) grossit les textes en gardant les barres fines ; avec [[⤢]] (vue agrandie) et les volets repliés, les vues prennent l'écran.
+- **Volets** : la poignée du bord intérieur d'un volet (saisie à gauche, panneaux à droite) l'élargit ou le rétrécit ; le double-clic rend la largeur d'origine. Les boutons ‹ › les replient et les rouvrent ; la frise se règle à sa poignée du haut et se replie par [[⌄]] ; [[3D + coupes]] / [[3D]] / [[Coupes]] choisit les vues montrées ; le tracé posé à côté des vues s'élargit à sa poignée et se ferme par ✕. Les largeurs et les volets repliés sont gardés sur le poste.
 - **Langue** : [[⋯]] › *Langue* : français ou anglais. Le choix est mémorisé sur le poste.
 - **Mode présentation de la 3D** : <kbd>F2</kbd> hors staff affiche la vue 3D seule, en plein écran.
 

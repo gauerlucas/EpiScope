@@ -22,7 +22,7 @@ The first idea behind this app was sketched as a <a href="https://github.com/Rom
 ## Principles
 
 - **One HTML file, fully offline.** Open `EpiScope.html` in Edge or Chrome: no installation, no server, no account. No data leaves the computer.
-- **Records stay with you.** Patient records are saved in a folder of your choice (a network share works) or in the browser, and can be exported as `.episcope` files.
+- **Records stay with you.** Patient records are saved in a folder of your choice (a network share works) or in the browser, and can be exported as `.episcope` files. A folder library is a BIDS dataset: raw data, EpiScope derivatives and sources under readable BIDS names, never the original (often identifying) file names.
 - **Research prototype.** Not a medical device (no CE mark) and not validated for clinical use. Results support discussion and must be checked against the original data.
 
 ## Documentation
@@ -41,4 +41,4 @@ Details (manual, tests, translations) are in the help and in `tools/`.
 
 Code under the [MIT licence](LICENSE). Embedded components keep their own licences; the SpikeNet weights are CC BY-NC 4.0, so `EpiScope.html` cannot be used commercially. The legal notice (⋯ › *Legal notice*) and *Credits and sources* in the app list the licences and the original papers of the published methods EpiScope re-implements: please cite them when you use the corresponding results.
 
-Gauer L. EpiScope — Visualize seizures, version 3.6.0 [software]. 2026. ORCID 0000-0001-8250-1455.
+Gauer L. EpiScope — Visualize seizures, version 4.0.0 [software]. 2026. ORCID 0000-0001-8250-1455.

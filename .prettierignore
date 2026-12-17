@@ -1,0 +1,11 @@
+# Mise en forme du code (Prettier, refonte étape 7) : fichiers produits par un outil ou venus d'ailleurs, laissés tels quels.
+vendor/
+src/vendor/
+src/imaging/elastix_wasm.js
+src/growth_data.js
+src/growth_cdc.js
+src/sheet_pro.js
+dist/
+data/
+assets/
+tools/data/

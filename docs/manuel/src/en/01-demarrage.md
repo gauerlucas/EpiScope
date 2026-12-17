@@ -31,7 +31,7 @@ lead: Six steps, ten minutes. By the end you will have a patient, a seizure desc
 
 3. **Describe a seizure** <span class="time">4 min</span>
 
-    Click the **Phase 1** stage in the top bar, then the [[Seizures]] tab and [[+ Seizure]]. The entry screen opens.
+    Click the **Phase 1** stage in the top bar, then [[＋ Seizure]] (Overview, or the seizure list of the [[Seizures]] tab). The entry screen opens.
 
     - Start the seizure video and press <kbd>Space</kbd> at the first sign: that is t = 0. The stopwatch runs with the video; <kbd>Space</kbd> pauses and resumes it.
     - For each sign, type its first letters ("epig", "automat", "dyston"…) then <kbd>Enter</kbd>. The sign is time-stamped at the stopwatch time.
@@ -39,11 +39,11 @@ lead: Six steps, ten minutes. By the end you will have a patient, a seizure desc
 
     ![A seizure screen: entry on the left, the 3D brain in the middle, results on the right, the sign timeline at the bottom.](shot:crise-workspace)
 
-    No video at hand? Choose [[Sequence]] mode (the order of signs is enough) or [[Manual]] mode (times copied from a report).
+    No video at hand? Enter the signs in order, then adjust their times on the timeline (dragging a bar moves it).
 
 4. **Read the result** <span class="time">2 min</span>
 
-    Press [[▶ Play]]: the seizure replays on the brain. Regions light up as they become plausible and the network is drawn between them. On the right:
+    Press [[▶ Play]]: the seizure replays on the brain. Regions light up as they become plausible and the network is drawn between them. On the right, after [[Visual analysis]] and [[Quantifications]] (the seizure's EEG):
 
     - [[Network at t]] lists the regions plausibly active at the displayed time;
     - [[Origin]] ranks the regions the seizure may have started from, with lateralisation;

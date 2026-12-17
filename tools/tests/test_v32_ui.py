@@ -54,6 +54,16 @@ with sync_playwright() as p:
     pg.click('#inMarks [data-a=dup]'); pg.wait_for_timeout(300)
     G2 = pg.evaluate("(id) => SV.app.dossier.explorations.find(e => e.id === id).inter.groups.map(g => [g.label, g.contacts.length, g.freq])", ids['ex'])
     check(len(G2) == 2 and G2[1][1] == 5 and 'autre moment' in G2[1][0], f'groupe dupliqué pour un autre moment {G2}')
+    # retours du 4 décembre : lecture en bipolaire (paires) ou en référentiel (plots), comme dans l'onglet Crises
+    nel = pg.locator('#inMarks .im-grid .sz-el').count(); pg.click('#inMarks .imk-read [data-r=bipolar]'); pg.wait_for_timeout(300)
+    bp = pg.evaluate("() => { const C = [...document.querySelectorAll('#inMarks .im-grid .im-c')]; return { n: C.length, pair: C.every(b => /^\\d+-\\d+$/.test(b.textContent)), via: C.filter(b => b.classList.contains('via')).length, free: C.findIndex(b => !b.classList.contains('cur') && !b.classList.contains('les')) }; }")
+    check(bp['n'] == nchips - nel and bp['pair'] and bp['via'] >= 5, f'« Bipolaire » : une pastille par paire de plots voisins, celles des plots déjà pointés marquées en clair {bp}')
+    pg.locator('#inMarks .im-grid .im-c').nth(bp['free']).click(); pg.wait_for_timeout(300)
+    pk = pg.evaluate("(id) => { const ex = SV.app.dossier.explorations.find(e => e.id === id), g = ex.inter.groups[ex.inter.groups.length - 1], k = g.contacts.find(c => SV.Store.siteParse(c).pair), M = SV.Store.interMarks(ex), P = SV.Store.sitesToContacts([k]); return { k, plots: P, both: P.every(c => M[c] && M[c].groups.includes(g.id)) }; }", ids['ex'])
+    pg.click('#inMarks .imk-read [data-r=ref]'); pg.wait_for_timeout(300)
+    rf = pg.evaluate("ks => ks.map(k => { const b = [...document.querySelectorAll('#inMarks .im-grid .im-c')].find(x => x.dataset.k === k); return !!b && b.classList.contains('cur') && b.classList.contains('via'); })", pk['plots'])
+    check(pk['k'] and len(pk['plots']) == 2 and pk['both'] and all(rf) and pg.locator('#inMarks .im-grid .im-c').count() == nchips, f'paire pointée en bipolaire : ses deux plots marqués pour la 3D et le rapport, reportés en référentiel {pk}')
+    pg.evaluate("(a) => { const A = SV.app, ex = A.dossier.explorations.find(e => e.id === a[0]), g = ex.inter.groups[ex.inter.groups.length - 1]; A.edit({ kind: 'exploration', id: ex.id, text: 'paire d’essai retirée' }, () => SV.Store.toggleInterContact(ex, g.id, a[1])); A.go({ stage: 'ex:' + a[0], view: 'inter' }); }", [ids['ex'], pk['k']]); pg.wait_for_timeout(700)
     sug = pg.evaluate("(id) => { const A = SV.app, ex = A.dossier.explorations.find(e => e.id === id); return { i: A.seegSuggest(ex, 'irritative'), l: A.seegSuggest(ex, 'lesional') }; }", ids['ex'])
     check('pointes synchrones rares' in sug['i'] and 'J3 nuit' in sug['i'] and 'lésionnelle' in sug['l'], f'rapport SEEG : phrases proposées {sug}')
     # jeu de valeurs intercritique → groupe

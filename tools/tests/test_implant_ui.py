@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Schémas d'implantation : schéma proposé en phase 1 (12 électrodes) → décision de SEEG au staff → reprise du schéma,
 complété pour les hypothèses retenues → SEEG ouverte (en-tête de l'onglet Électrodes, badges) → carte Implantations."""
-import os, json, tempfile
+import os, sys, json, tempfile
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.environ.get('EPI_SHOTS') or os.path.join(ROOT, 'dist', 'screenshots'); os.makedirs(OUT, exist_ok=True)
@@ -40,3 +40,4 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'impl_dossier.png'))
     ctx.close()
 print('erreurs console:', errs[:12] if errs else 'aucune')
+sys.exit(1 if errs else 0)

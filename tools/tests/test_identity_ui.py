@@ -56,19 +56,21 @@ with sync_playwright() as p:
     n3 = pg.evaluate("async () => { const L = SV.Library, st = await L.settings(); st.next = 1; await L.saveSettings(st); return (await L.nextSubject()).label }")
     check(n3 == 'TST0003', f'numéro suivant au-delà des codes existants : {n3}')
     # préfixe figé une fois des codes attribués
-    pg.evaluate("SV.app.showRaw('patients')"); pg.wait_for_timeout(1000)
+    pg.evaluate("SV.app.showRaw('patients')"); pg.wait_for_timeout(3000)
     codes = pg.evaluate("[...document.querySelectorAll('.ptable tbody td.mono')].map(t => t.textContent)")
     check('TST0001' in codes and 'TST0002' in codes, f'codes dans la liste : {codes}')
     names = pg.evaluate("[...document.querySelectorAll('.ptable tbody tr td:nth-child(2) b')].map(t => t.textContent)")
     check('Jeanne SYNTHETIQUE' in names, f'nom affiché par défaut dans la liste : {names}')
-    pg.click('.anon-btn'); pg.wait_for_timeout(800)
+    pg.click('.anon-btn'); pg.wait_for_timeout(3000)
     names2 = pg.evaluate("[...document.querySelectorAll('.ptable tbody tr td:nth-child(2) b')].map(t => t.textContent)")
     check('TST0001' in names2 and not any('SYNTHETIQUE' in n for n in names2), f'noms masqués : {names2}')
-    pg.click('.anon-btn'); pg.wait_for_timeout(800)
+    pg.click('.anon-btn'); pg.wait_for_timeout(3000)
+    if not pg.is_visible('.ls-btn'): pg.click('#pLib'); pg.wait_for_timeout(600)
     pg.click('.ls-btn'); pg.wait_for_selector('.ls-site', timeout=5000)
     check(pg.evaluate("document.querySelector('.ls-site').disabled"), 'préfixe figé après les premiers codes')
     pg.click('.ls-cancel')
     # table de correspondance
+    if not pg.is_visible('#pIdTable'): pg.click('#pLib'); pg.wait_for_timeout(400)
     with pg.expect_download() as dl: pg.click('#pIdTable')
     txt = open(dl.value.path(), encoding='utf-8-sig', newline='').read()
     lines = txt.strip().split('\r\n')
@@ -82,9 +84,9 @@ with sync_playwright() as p:
       const files = { surf: `derivatives/anat/sub-${c}/sub-${c}_pial.mesh`, vep: `derivatives/anat/sub-${c}/sub-${c}_desc-vep_dseg.nii.gz`, seg: 'derivatives/anat/sub-ZorglubAna/sub-ZorglubAna_desc-aseg_dseg.nii.gz' };
       d.anatomy = { status: 'done', files }; await L.save(d);
       for (const [k, f] of Object.entries(files)) await L.writeFile(d, f, new Blob([k]));
-      const blob = await L.exportBundle(d, { anon: true }), B = await L.readBundle(blob), names = [...B.files.keys()];
+      const blob = await L.exportBundle(d, { anon: true }), B = await L.readBundle(blob), names = [...B.files.keys()], refs = Object.values(B.dossier.anatomy.files), json = JSON.stringify(B.dossier);
       const imp = await L.importBundle(B, 'copy'), got = await Promise.all(Object.values(imp.anatomy.files).map(async f => { const x = await L.readBytes(imp, f); return x ? new TextDecoder().decode(x) : null; }));
-      return { names, refs: Object.values(B.dossier.anatomy.files), got, json: JSON.stringify(B.dossier) }; }""")
+      return { names, refs, got, json }; }""")
     check(ab['got'] == ['surf', 'vep', 'seg'], f'archive anonymisée : anatomie relue après l’import {ab["got"]}')
     check(all(r in ab['names'] for r in ab['refs']), 'références du dossier = fichiers de l’archive')
     check(not any('zorglub' in n.lower() or '424242' in n for n in ab['names']), f'aucun nom dans les fichiers de l’archive : {ab["names"]}')

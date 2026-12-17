@@ -64,7 +64,7 @@
   }
  },
  "cei": {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "output": {
    "values": [
     0.0015,

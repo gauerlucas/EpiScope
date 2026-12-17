@@ -13,6 +13,10 @@ lead: From planning to report: implantation scheme, actual electrodes on the CT,
     - **The tabs follow the order of work**: Overview (dates, timeline of recordings and seizures, as in [phase 1](20-phase1.md#vue-densemble)) · 1 Planning · 2 Localisation · 3 Interictal · 4 Seizures · 5 Analyses (ictal, then interictal) · 6 Stimulations · 7 Thermocoagulations · 8 Gallery · 9 SEEG report.
     - **Nothing is mandatory**: you may enter only the stimulations, or only the report.
 
+## The Implantation tab {#longlet-implantation}
+
+The [[Implantation]] tab reads from left to right, in time order. On the left, the **planned scheme**: plan it in EpiScope, import the robot's planning or a table, or [[Attach a scheme (image, PDF)…]] for a hand-drawn scheme or one made in another program; it is stored in the record under a neutral name. On the right, the **implanted scheme**: after implantation, [[Reconstruct the electrodes from the post-implantation CT…]] opens the localisation; once the electrodes are localised, the implanted scheme takes its place, with the planned / implanted deviation and the localisation versions. The table below compares the planned and implanted electrodes one by one. One 3D view at a time: opening one scheme's 3D view puts the other back in 2D.
+
 ## Planning {#planifier}
 
 The [[Planning]] tab shows the implantation scheme in 3D and its list of electrodes. At the top, the **status of the scheme** (proposed, planned, actual) and the **coverage of the hypotheses** from the MDT meeting: each hypothesis states whether its origin zone is sampled.
@@ -44,30 +48,30 @@ The [[Interictal]] tab holds the report: acquisition, background rhythm awake an
 
 The **Contact marking** card, at the top of the tab, works like the onset contacts of a seizure: choose a category — [[Lesional rhythm]] or a spike group ([[+ spike group]]) — then click the contacts; dragging adds (or removes) every contact passed over. A **spike group** gathers contacts with synchronous spikes, with its frequency (frequent, occasional, rare), vigilance, timing (day, hour, interictal recording) and a description; [[duplicate]] creates the same group for another time, more or less frequent depending on the day or on sleep. The **interictal quantifications** of the Analyses tab (spike rate, HFOs, SpikeNet2 detection…) are listed below: open a set to see or edit its values; [[→ group]] takes its strongest contacts (at least half of the maximum). The SEEG report suggests the electrical lesional zone and the irritative zone from this marking.
 
-In the grid, all categories are superimposed (a contact in several categories takes all their colours); *the chosen category only* colours the active category alone, and a category's eye hides it. The [[Analyses]] tab repeats this marking under the interictal quantifications, as a **visual analysis**: one row for all categories superimposed, then one per category; the eye shows it in 3D and in the slices. The SEEG report and the meeting's *Interictal* slide show the same view, one colour per category.
+In the grid, all categories are superimposed (a contact in several categories takes all their colours); *the chosen category only* colours the active category alone, and a category's eye hides it. The [[Display]] drawer › *Marked interictal* shows this marking in the 3D view and the slices: all categories superimposed, or one only. The SEEG report and the meeting's *Interictal* slide show the same view, one colour per category.
 
 ## SEEG seizures {#les-crises-seeg}
 
-An SEEG seizure is described as in phase 1 (semiology, timeline). The [[Electrical]] tab, first in the right-hand panel, marks **contact by contact**:
+An SEEG seizure is described as in phase 1 (one seizure at a time, semiology, timeline). The [[Visual analysis]] tab, first in the right-hand panel, marks **contact by contact**:
 
 - seizure **onset**, **early** and **late** propagation (repeated clicks on the contact chips);
 - the onset pattern (low-voltage fast activity, rhythmic spikes, DC shift…) and an electrical and clinical description.
 
 Marked contacts appear in 3D and in the slices ([[MRI slices]]; "seizure contacts" box of [[Multimodality ▾]], "regions of the seizure contacts" parcellation), and feed the concordance, the suggested report zones and the MDT meeting. [[Display ▾]] › *SEEG seizure* colours the cortex and contacts by the model's activation, by the regions of the marked contacts, or not at all.
 
-The [[Quantifs]] tab, next to Electrical, shows the Analyses sets attached to the open seizure (EI, cEI, PEI, fingerprint…): the eye shows a set in the active view, an open set shows its values (editable), and a line tells how many contacts marked "onset" are among its five strongest values.
+The [[Quantifications]] tab, next to it, brings together the seizure recording (attached, to attach, to choose or to import) and the ictal-period methods (EI, cEI, PEI, h², fingerprint, EM, sources). [[Open alongside]] opens the recording next to the 3D view, with its reference, layout, page, gain and filters; the method panel comes into the tab. The seizure's kept sets are listed there: the eye shows them in the active view, an open set shows its values (editable), and a line tells how many contacts marked “onset” are among its five highest values.
 
-![An SEEG seizure: the Electrical tab, onset and propagation contacts marked on the electrodes.](shot:seeg-crise)
+![An SEEG seizure: the Visual analysis tab, onset and propagation contacts marked on the electrodes.](shot:seeg-crise)
 
 ## Analysing the recordings {#analyser-les-traces}
 
 {refs: ei cei pei h2 grinenko david delphos}
 
-The [[Analyses]] tab receives the **SEEG recordings** (EDF, BrainVision, Brainquick and Micromed exports, BIDS iEEG): [[+ Import a recording…]]. Recordings are filed under *Seizures* and *Interictal*; a seizure recording is linked to its seizure.
+The **SEEG recordings** (EDF, BrainVision, Brainquick and Micromed exports, BIDS iEEG) are imported from the [[Seizures]] or [[Interictal]] tab ([[＋ Recording…]]), where they are managed with the seizures or periods, the videos and the derivatives; a seizure recording is linked to its seizure (the seizure's [[Quantifications]] tab), an interictal recording carries its ranges, one per period.
 
 Imported recordings are stored under their BIDS name (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`) with a neutral title, as in phase 1.
 
-[[Open]] launches the viewer: page, gain, filters, displayed electrodes, wall-clock time and navigation timeline as in [phase 1](@phase1#relire-un-trace), aligned video ([Video and recording](@phase1#video-et-trace)). Two independent settings organise the channels:
+[[open]] (Seizures and Interictal tabs) launches the viewer: page, gain, filters, displayed electrodes, wall-clock time and navigation timeline as in [phase 1](@phase1#relire-un-trace), aligned video ([Video and recording](@phase1#video-et-trace)). Two independent settings organise the channels:
 
 - **Reference**: [[Cascade]] (pairs of neighbouring contacts on the same electrode, A’1-A’2, A’2-A’3…; a contact missing from the file is never “bridged”, the gap is shown in the gutter), [[Reference]] (the file's recording reference), [[Average]] (common average of the contacts), [[Contact ▾]] (a chosen reference contact, usually in white matter: white-matter contacts are offered first, with their region and amplitude, to pick a quiet one).
 - **Layout** ([[Layout ▾]]): by electrode, or **anatomical** (one band per region, mixing the electrodes that sample the same region), grey-matter filter, layouts saved for the exploration.
@@ -91,9 +95,11 @@ The methods are described in [Methods: SEEG](@m-seeg).
 The [[Stimulations]] tab: two 3D views and the slice of the electrode along its axis. To enter a stimulation:
 
 1. choose the **pair** (electrode chips, or click a contact in 3D);
-2. the **mode** (50 Hz train or 1 Hz pulses, usual parameters pre-filled) and the **intensity** (± buttons);
+2. the **mode** (50 Hz train or 1 Hz pulses, usual parameters pre-filled; duration and pulse width as chips, or typed) and the **intensity**: ± buttons and the usual steps **0.5 · 1 · 2 · 3 mA** (then 4, 5); "step" switches from these steps to a fixed step (0.2, 0.5 or 1 mA), as the protocols of sensitive regions set it;
 3. the **response**: none, functional, subjective (with the sign; *habitual* if so), afterdischarge, seizure;
-4. [[Save]], or [[Save, +0.5 mA]] for the next stimulation on the same pair.
+4. [[Save]], or *then* [[→ 2 mA]] (saves and moves to the next step on the same pair) or [[→ next pair]]. The date and these buttons stay visible at the bottom of the form, without scrolling.
+
+The protocol of the pair's region fits on one line (title, maximum intensities, [[Apply]]); a click on the line unfolds it.
 
 Responses are shown as coloured dots on the electrodes; the log lists all stimulations.
 

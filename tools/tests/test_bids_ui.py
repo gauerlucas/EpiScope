@@ -48,11 +48,11 @@ with sync_playwright() as p:
       SV.app.touch(); await SV.app.flushSave(); await SV.app.openDossier(d.id, { quiet: true }); }""")
     pg.wait_for_timeout(1000)
     pg.evaluate("SV.app.go({ stage: 'dossier', view: 'journal' })"); pg.wait_for_timeout(1200)
-    check(pg.evaluate("!!document.querySelector('.bids-card')"), 'carte « Noms de fichiers d’origine » dans le Journal')
+    check(pg.evaluate("!!document.querySelector('.bids-card')"), 'carte « Rangement BIDS » dans le Journal')
     pg.screenshot(path=os.path.join(OUT, 'bids_card.png'))
-    check(pg.evaluate("!!document.querySelector('.bids-card [data-a=apply]')"), 'bouton « Renommer selon BIDS »')
-    res = pg.evaluate("async () => SV.app.bidsApply()"); pg.wait_for_timeout(1500)
-    check(res['files'] == 4 and not res['errors'], f'renommage appliqué : {res}')
+    check(pg.evaluate("!!document.querySelector('.bids-card [data-a=tidy]')"), 'bouton « Ranger ce sujet »')
+    res = pg.evaluate("async () => SV.app.bidsTidy()"); pg.wait_for_timeout(1500)
+    check(res['ok'] and res['names'] == 4 and not res['errors'], f'rangement appliqué : {res}')
     st2 = pg.evaluate("""async () => { const L = SV.Library, d = await L.load(SV.app.dossier.id), ex = d.explorations[0], R = id => ex.recordings.find(r => r.id === id);
       const vh = await (await L.readFile(d, R('RBV').files.vhdr)).text(), vm = await (await L.readFile(d, R('RBV').files.vmrk)).text();
       return { json: JSON.stringify(Object.assign({}, d, { trash: [] })).includes('NOMFICTIF'), files: (await L.listFiles(d)).filter(f => !f.startsWith('trash/') && !f.startsWith('history/')).join('|'),
@@ -78,6 +78,17 @@ with sync_playwright() as p:
       return { hit, n, named } }""")
     check(an['n'] > 2 and not an['hit'], f"export anonymisé sans identité ({an['n']} fichiers) : {an['hit'][:3]}")
     check(an['named'], 'export interne : identité conservée')
+    # 4.0.0 : images, captures et vidéos d'un ancien dossier rangées à leur place BIDS par la même carte du Journal
+    dp = pg.evaluate("""async () => { const A = SV.app, S = SV.Store, L = SV.Library, d = A.dossier, sleep = ms => new Promise(r => setTimeout(r, ms));
+      let im, g; A.edit({ kind: 'dossier', id: d.id, text: 'essai : fichiers à l’ancienne place' }, () => { im = S.addImaging(d, { modality: 'FLAIR', timepoint: 'preop', file: 'imaging/ancien.nii.gz' }); g = S.addGalleryItem(d, { file: 'gallery/ancienne.png', title: 'capture d’essai' }); });
+      await L.writeFile(d, im.file, new Blob([new Uint8Array([1, 2, 3, 4])])); await L.writeFile(d, g.file, new Blob([new Uint8Array([9, 9])])); await A.flushSave();
+      A.go({ stage: 'dossier', view: 'journal' }); await sleep(1200); const card = document.querySelector('.bids-card'), head = card ? card.querySelector('.card-h').textContent.replace(/\\s+/g, ' ') : '', rows = card ? card.querySelectorAll('table.mini tr').length : 0;
+      if (!card) return { card: false }; card.querySelector('[data-a=tidy]').click(); for (let i = 0; i < 40 && (document.querySelector('.bids-card') || A.dossier === d); i++) await sleep(250); await sleep(500);
+      const d2 = A.dossier, im2 = d2.imaging.find(x => x.id === im.id), g2 = d2.gallery.find(x => x.id === g.id);
+      const a = await L.readFile(d2, im2.file), b = await L.readFile(d2, g2.file), oa = await L.readFile(d2, 'imaging/ancien.nii.gz'), ob = await L.readFile(d2, 'gallery/ancienne.png');
+      return { card: true, head, rows, im: im2.file, g: g2.file, sizes: [a && a.size, b && b.size], old: [!!oa, !!ob], left: SV.BIDS.dataPlan(d2).n, gone: !document.querySelector('.bids-card'), log: d2.journal.some(j => /rangement BIDS : 0 tracé.*, 2 fichier/.test(j.text || '')) }; }""")
+    check(dp.get('card') and '2 fichiers à ranger' in dp['head'] and dp['rows'] == 2, f"Journal : carte « Rangement BIDS » ({dp.get('head', '')[:80]!r})")
+    check(dp.get('im', '') == 'ses-preop/anat/sub-TST0001_ses-preop_FLAIR.nii.gz' and dp['g'].startswith('sourcedata/photo/sub-TST0001') and dp['g'].endswith('_photo.png') and dp['sizes'] == [4, 2] and dp['old'] == [False, False] and dp['left'] == 0 and dp['gone'] and dp['log'], f'« Ranger ce sujet » : fichiers déplacés tels quels sous un nom lisible, objets mis à jour, journal {dp}')
     check(not errs, f'aucune erreur dans la console : {errs[:3]}')
     b.close()
 

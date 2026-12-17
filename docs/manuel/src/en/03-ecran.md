@@ -68,7 +68,8 @@ Wherever MRI slices are shown (Imaging screen, [[MRI slices]] panel, localisatio
 
 ## Adapting the display
 
-- **Density**: [[⋯]] › *Display density*: compact for a laptop, large for a big screen or a projector.
+- **Density**: [[⋯]] › *Display density*. *Automatic* (the default) switches to compact when the window is less than 1000 px high or 1400 px wide (1280 × 1024 screen, laptop): thinner bars, headers, stopwatch and timeline, seizure list on the tabs row — the views keep the space. *Normal* keeps the original bars. *Projection* (meeting room, low-resolution screen) enlarges text while keeping thin bars; with [[⤢]] (enlarged view) and the panels folded, the views take the screen.
+- **Panels**: the grip on a panel's inner edge (entry on the left, panels on the right) widens or narrows it; a double-click restores the original width. The ‹ › buttons fold and reopen them; the timeline is resized by its top grip and folded with [[⌄]]; [[3D + slices]] / [[3D]] / [[Slices]] chooses the views shown; the recording placed beside the views is widened by its grip and closed with ✕. Widths and folded panels are kept on the workstation.
 - **Language**: [[⋯]] › *Language*: French or English. The choice is remembered on this computer.
 - **3D presentation mode**: <kbd>F2</kbd> outside an MDT meeting shows the 3D view alone, full screen.
 

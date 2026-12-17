@@ -10,99 +10,193 @@
 (function (SV) {
   'use strict';
   const esc = SV.U.esc;
-  const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
-  const IMG = (u, name, light) => `<img src="${u}" data-name="${esc(name)}" class="zoomable${light ? ' light' : ''}" title="Cliquer pour agrandir, télécharger ou imprimer en A4 paysage">`;
+  const slug = s =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 60);
+  const IMG = (u, name, light) =>
+    `<img src="${u}" data-name="${esc(name)}" class="zoomable${light ? ' light' : ''}" title="Cliquer pour agrandir, télécharger ou imprimer en A4 paysage">`;
   const H = (lv, txt, attrs) => `<h${Math.min(6, lv)}${attrs ? ' ' + attrs : ''}>${txt}</h${Math.min(6, lv)}>`;
-  const sideFr = s => ({ L: 'gauche', R: 'droite', B: 'bilatéral' }[s] || '—');
+  const sideFr = s => ({ L: 'gauche', R: 'droite', B: 'bilatéral' })[s] || '—';
 
   // ------------------------------------------------------------------------------------------------ crise
   function seizure(ctx, o) {
     o = Object.assign({ lv: 2, targets: true, dynamics: true, hypViews: true }, o || {});
-    const { db, atlas, result } = ctx, lat = result.lateralization, pL = Math.round(lat.pL * 100), L = o.lv;
+    const { db, atlas, result } = ctx,
+      lat = result.lateralization,
+      pL = Math.round(lat.pL * 100),
+      L = o.lv;
     const base = slug(ctx.caseName || 'cas');
-    const evRows = ctx.events.slice().sort((a, b) => a.t - b.t).map(e => {
-      const s = db.signById.get(e.sign_id); if (!s) return '';
-      return `<tr><td class="mono">${SV.fmtT(e.t)}</td><td class="mono">${e.dur ? SV.fmtT(e.dur) : ''}</td><td>${esc(s.label_fr)}</td><td>${sideFr(e.side)}</td><td>${esc(SV.TOPO_LABELS[e.topography] || '')}</td><td>${e.conf === 1 || e.conf == null ? 'certain' : e.conf >= 0.75 ? 'probable' : 'douteux'}</td><td>${esc(e.note || '')}</td></tr>`;
-    }).join('');
-    const cands = result.candidates.slice(0, o.nCand || 10).map((c, i) => `<tr><td>${i + 1}</td><td>${esc(atlas.label(c.region))}${c.silent ? ' <span class="b">silencieuse possible</span>' : ''}</td><td class="mono">${c.score.toFixed(2)}</td><td>${c.explain.filter(x => x.value > 0.15).map(x => esc(x.sign.label_fr) + (x.direct ? '' : x.via ? ' (via relais)' : ' (lien direct)')).join(' · ')}</td></tr>`).join('');
-    const targets = ['L', 'R'].map(hm => {
-      const list = result.targets.filter(t => atlas.hemiOf[t.region] === hm); if (!list.length) return '';
-      return `${H(L + 1, 'Hémisphère ' + (hm === 'L' ? 'gauche' : 'droit'))}<ul>${list.map(t => `<li><b>${esc(atlas.label(t.region))}</b> <span class="m">— ${[...t.reasons].join(', ')}</span></li>`).join('')}</ul>`;
-    }).join('');
-    const snaps = (ctx.snapshots || []).map(sn => `<figure><figcaption>${esc(sn.title)}</figcaption><div class="imgs">${sn.imgs.map((u, k) => IMG(u, `EpiScope_${base}_${slug(sn.title)}_${k ? 'medial' : 'lateral'}`)).join('')}</div></figure>`).join('');
-    const hc = i => ctx.hypColor ? ctx.hypColor(i) : '#999';
+    const evRows = ctx.events
+      .slice()
+      .sort((a, b) => a.t - b.t)
+      .map(e => {
+        const s = db.signById.get(e.sign_id);
+        if (!s) return '';
+        return `<tr><td class="mono">${SV.fmtT(e.t)}</td><td class="mono">${e.dur ? SV.fmtT(e.dur) : ''}</td><td>${esc(s.label_fr)}</td><td>${sideFr(e.side)}</td><td>${esc(SV.TOPO_LABELS[e.topography] || '')}</td><td>${e.conf === 1 || e.conf == null ? 'certain' : e.conf >= 0.75 ? 'probable' : 'douteux'}</td><td>${esc(e.note || '')}</td></tr>`;
+      })
+      .join('');
+    const cands = result.candidates
+      .slice(0, o.nCand || 10)
+      .map(
+        (c, i) =>
+          `<tr><td>${i + 1}</td><td>${esc(atlas.label(c.region))}${c.silent ? ' <span class="b">silencieuse possible</span>' : ''}</td><td class="mono">${c.score.toFixed(2)}</td><td>${c.explain
+            .filter(x => x.value > 0.15)
+            .map(x => esc(x.sign.label_fr) + (x.direct ? '' : x.via ? ' (via relais)' : ' (lien direct)'))
+            .join(' · ')}</td></tr>`
+      )
+      .join('');
+    const targets = ['L', 'R']
+      .map(hm => {
+        const list = result.targets.filter(t => atlas.hemiOf[t.region] === hm);
+        if (!list.length) return '';
+        return `${H(L + 1, 'Hémisphère ' + (hm === 'L' ? 'gauche' : 'droit'))}<ul>${list.map(t => `<li><b>${esc(atlas.label(t.region))}</b> <span class="m">— ${[...t.reasons].join(', ')}</span></li>`).join('')}</ul>`;
+      })
+      .join('');
+    const snaps = (ctx.snapshots || [])
+      .map(
+        sn =>
+          `<figure><figcaption>${esc(sn.title)}</figcaption><div class="imgs">${sn.imgs.map((u, k) => IMG(u, `EpiScope_${base}_${slug(sn.title)}_${k ? 'medial' : 'lateral'}`)).join('')}</div></figure>`
+      )
+      .join('');
+    const hc = i => (ctx.hypColor ? ctx.hypColor(i) : '#999');
     let html = '';
     if (o.meta) html += o.meta;
     html += `${H(L, 'Séquence sémiologique')}<div class="tl">${ctx.timelineSVG || ''}</div>
 <table><tr><th>t</th><th>durée</th><th>signe</th><th>côté</th><th>topographie</th><th>certitude</th><th>note</th></tr>${evRows}</table>
-${o.dynamics && snaps ? `${H(L, 'Dynamique d\'activation')}<p class="m">Surfaces colorées par la plausibilité d'activation (cortex et structures profondes) une demi-seconde après chaque signe, faces latérale et médiale de l'hémisphère favorisé.</p>${snaps}` : ''}
+${o.dynamics && snaps ? `${H(L, "Dynamique d'activation")}<p class="m">Surfaces colorées par la plausibilité d'activation (cortex et structures profondes) une demi-seconde après chaque signe, faces latérale et médiale de l'hémisphère favorisé.</p>${snaps}` : ''}
 ${H(L, 'Latéralisation')}<div class="lat"><span class="L" style="width:${pL}%">G ${pL} %</span><span class="R" style="width:${100 - pL}%">D ${100 - pL} %</span></div>
 <div class="m">${lat.votes.length ? lat.votes.map(v => esc(v.sign.label_fr) + ' → ' + (v.hemi === 'L' ? 'G' : 'D')).join(' · ') : 'aucun signe latéralisant saisi'}</div>
 ${H(L, esc(o.hypTitle || 'Hypothèses du réseau épileptogène'))}
 ${result.latency != null ? `<p class="m">Latence clinique ${SV.fmtT(result.latency)} entre le début EEG et le premier signe.</p>` : ''}
 <table><tr><th>#</th><th>réseau</th><th>score</th><th>ordre</th><th>trajectoire (origine → relais → zones [signes])</th><th>n'explique pas</th></tr>${result.hypotheses.map(Hy => `<tr style="border-left:4px solid ${hc(Hy.index)}"><td><b style="color:${hc(Hy.index)}">H${Hy.index + 1}</b></td><td>${esc(Hy.name)} ${Hy.hemi === 'L' ? 'G' : 'D'}${Hy.silent ? ' <span class="b">origine silencieuse ?</span>' : ''}</td><td class="mono">${Hy.score.toFixed(2)}</td><td class="mono">${Hy.nPairs > 0 ? Math.round(Hy.conc * 100) + ' %' : '—'}</td><td>${Hy.trajectory.map(n => (n.origin ? '◉ ' : n.relay ? '° ' : '') + esc(atlas.label(n.region)) + (n.signs.length ? ' [' + n.signs.map(x => esc(x.label_fr)).join(', ') + ']' : '') + ' (' + SV.fmtT(n.t) + ')').join(' → ')}</td><td>${Hy.unexplained.map(x => esc(x.label_fr)).join(', ')}</td></tr>`).join('')}</table>
 <p class="m">◉ origine supposée · ° relais de propagation · « ordre » = concordance entre l'ordre d'apparition des signes et l'éloignement des zones depuis l'origine.</p>`;
-    if (o.hypViews && ctx.hypothesisViews && ctx.hypothesisViews.length) html += `${H(L + 1, 'Réseau de chaque hypothèse')}
+    if (o.hypViews && ctx.hypothesisViews && ctx.hypothesisViews.length)
+      html += `${H(L + 1, 'Réseau de chaque hypothèse')}
 <p class="m">Dynamique conditionnée à l'origine de l'hypothèse, vue à la fin de sa trajectoire ; cortex en verre (première couche), structures profondes visibles. Grosses sphères étiquetées ◆ = hubs du graphe de mise en jeu ; faisceaux denses = liens principaux ; pointillés = synchronisation.</p>
 ${ctx.hypothesisViews.map(v => `<figure class="hv" style="border-left:4px solid ${v.color}"><figcaption><b style="color:${v.color}">H${v.index + 1}</b> ${esc(v.name)} ${v.hemi === 'L' ? 'gauche' : 'droit'} <span class="m">— origine supposée ${esc(v.origin)} · t = ${SV.fmtT(v.t)}</span></figcaption><div class="imgs">${v.imgs.map((u, k) => IMG(u, `EpiScope_${base}_H${v.index + 1}_${k ? 'medial' : 'lateral'}`)).join('')}</div></figure>`).join('')}`;
-    html += `${H(L, 'Régions d\'origine candidates')}<table><tr><th>#</th><th>région (VEP)</th><th>score</th><th>explique</th></tr>${cands}</table>`;
-    if (o.targets) html += `${H(L, 'Cibles d\'implantation à discuter')}${targets || '<p class="m">—</p>'}`;
+    html += `${H(L, "Régions d'origine candidates")}<table><tr><th>#</th><th>région (VEP)</th><th>score</th><th>explique</th></tr>${cands}</table>`;
+    if (o.targets) html += `${H(L, "Cibles d'implantation à discuter")}${targets || '<p class="m">—</p>'}`;
     return html;
   }
 
   // ------------------------------------------------------------------------------------------------ vues SEEG (grille)
-  function fig(v, style, base) { return `<figure${style ? ` style="${style}"` : ''}><figcaption>${esc(v.title)}</figcaption>${IMG(v.img, `EpiScope_${base}_${slug(v.name || v.title)}`, true)}</figure>`; }
+  function fig(v, style, base) {
+    return `<figure${style ? ` style="${style}"` : ''}><figcaption>${esc(v.title)}</figcaption>${IMG(v.img, `EpiScope_${base}_${slug(v.name || v.title)}`, true)}</figure>`;
+  }
   /** grille SEEG : une colonne par hémisphère (latérale en haut, mésiale en miroir en bas), vue supérieure à droite sur deux rangées */
   function views(list, base) {
     if (!list || !list.length) return '';
-    if (!list.some(v => v.face)) return `<div class="imgs wrap light">${list.map(v => fig(v, '', base)).join('')}</div>`;
-    const hs = ['L', 'R'].filter(hm => list.some(v => v.hemi === hm)), n = hs.length + 1, sup = list.find(v => v.face === 'sup'), inf = list.find(v => v.face === 'inf'), ant = list.find(v => v.face === 'ant');
+    if (!list.some(v => v.face))
+      return `<div class="imgs wrap light">${list.map(v => fig(v, '', base)).join('')}</div>`;
+    const hs = ['L', 'R'].filter(hm => list.some(v => v.hemi === hm)),
+      n = hs.length + 1,
+      sup = list.find(v => v.face === 'sup'),
+      inf = list.find(v => v.face === 'inf'),
+      ant = list.find(v => v.face === 'ant');
     let cells = '';
-    hs.forEach((hm, i) => { for (const [face, row] of [['lat', 1], ['med', 2]]) { const v = list.find(x => x.hemi === hm && x.face === face); if (v) cells += fig(v, `grid-column:${i + 1};grid-row:${row}`, base); } });
+    hs.forEach((hm, i) => {
+      for (const [face, row] of [
+        ['lat', 1],
+        ['med', 2],
+      ]) {
+        const v = list.find(x => x.hemi === hm && x.face === face);
+        if (v) cells += fig(v, `grid-column:${i + 1};grid-row:${row}`, base);
+      }
+    });
     if (sup) cells += fig(sup, `grid-column:${n};grid-row:1 / span 2;align-self:center`, base);
-    if (inf) cells += fig(inf, `grid-column:${n};grid-row:1`, base);   // implantation : inférieur (radiologique) au-dessus de la vue de face
+    if (inf) cells += fig(inf, `grid-column:${n};grid-row:1`, base); // implantation : inférieur (radiologique) au-dessus de la vue de face
     if (ant) cells += fig(ant, `grid-column:${n};grid-row:2`, base);
     return `<div class="sgrid light" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>`;
   }
 
   // ------------------------------------------------------------------------------------------------ schéma d'implantation
   function implantation(ctx, o) {
-    o = Object.assign({ lv: 2 }, o || {}); const base = slug(ctx.caseName || 'cas');
+    o = Object.assign({ lv: 2 }, o || {});
+    const base = slug(ctx.caseName || 'cas');
     if (!ctx.electrodes || !ctx.electrodes.length) return '';
     const realN = ctx.electrodes.filter(e => e.real).length;
-    return `${H(o.lv, esc(o.title || 'Schéma d\'implantation SEEG (gabarit MNI 2009b)'))}
-<p class="m">${esc(o.intro || 'Nomenclature conventionnelle (prime = gauche) : électrodes orthogonales au plan sagittal, sauf les insulaires obliques Ia / Im / Ip et l\'OR fronto-orbitaire ; modèles DIXI / Alcis. Une colonne par hémisphère : face latérale en haut, face mésiale en miroir en bas ; à droite, vue supérieure (ou, pour l’implantation, vues inférieure en convention radiologique et de face) ; cortex en verre non coloré ; repères D/G, A/P, S/I.')}</p>
+    return `${H(o.lv, esc(o.title || "Schéma d'implantation SEEG (gabarit MNI 2009b)"))}
+<p class="m">${esc(o.intro || "Nomenclature conventionnelle (prime = gauche) : électrodes orthogonales au plan sagittal, sauf les insulaires obliques Ia / Im / Ip et l'OR fronto-orbitaire ; modèles DIXI / Alcis. Une colonne par hémisphère : face latérale en haut, face mésiale en miroir en bas ; à droite, vue supérieure (ou, pour l’implantation, vues inférieure en convention radiologique et de face) ; cortex en verre non coloré ; repères D/G, A/P, S/I.")}</p>
 ${views(ctx.implantation, base)}
 <table><tr><th>électrode</th><th>cible</th><th>modèle</th><th>plots</th><th>long.</th><th>échantillonnage (plot 1 = pointe)</th>${ctx.electrodes.some(e => e.tests) ? '<th>teste</th>' : ''}${realN ? '<th>état</th>' : '<th>cible / entrée (x,y,z)</th>'}<th>remarques</th></tr>${ctx.electrodes.map(e => `<tr><td class="mono"><b>${esc(e.name)}</b></td><td>${esc(e.fr)}</td><td>${esc(e.model)}</td><td class="mono">${e.n}</td><td class="mono">${e.length.toFixed(0)} mm</td><td>${esc(e.contacts)}</td>${ctx.electrodes.some(x => x.tests) ? `<td>${esc(e.tests || '')}</td>` : ''}${realN ? `<td>${e.real ? 'réelle (scanner)' : 'prévue'}${e.origin ? '<div class="m">' + esc(e.origin) + '</div>' : ''}</td>` : `<td class="mono">${e.target ? e.target.map(v => v.toFixed(0)).join(',') : '—'} / ${e.entry.map(v => v.toFixed(0)).join(',')}</td>`}<td>${esc(e.issues)}</td></tr>`).join('')}</table>`;
   }
 
   // ------------------------------------------------------------------------------------------------ SEEG
   function seeg(G, o) {
-    o = Object.assign({ lv: 2 }, o || {}); G = G || {}; const L = o.lv, base = slug(o.caseName || 'cas'); let out = '';
-    const dot = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};vertical-align:middle;margin-right:4px"></i>`;
+    o = Object.assign({ lv: 2 }, o || {});
+    G = G || {};
+    const L = o.lv,
+      base = slug(o.caseName || 'cas');
+    let out = '';
+    const dot = c =>
+      `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};vertical-align:middle;margin-right:4px"></i>`;
     if (G.stims) {
-      const RESPC = { none: '#808a96', clin: '#50a0ff', ad: '#ffa03c', sz: '#e63c3c' }, C = G.stims.respColors || RESPC;
-      const dots = types => types.map(t => `<i title="${esc(t.fr)}" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.color};margin-right:2px;vertical-align:middle"></i>`).join('');
+      const RESPC = { none: '#808a96', clin: '#50a0ff', ad: '#ffa03c', sz: '#e63c3c' },
+        C = G.stims.respColors || RESPC;
+      const dots = types =>
+        types
+          .map(
+            t =>
+              `<i title="${esc(t.fr)}" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.color};margin-right:2px;vertical-align:middle"></i>`
+          )
+          .join('');
       const spark = (hist, maxT) => {
-        const W = 140, Hh = 34, x0 = 7, x1 = W - 7, top = Math.max(maxT, 1), bx = mA => x0 + (x1 - x0) * mA / top, byA = new Map();
-        for (const hh of hist) { const k = Math.round(hh.mA * 10) / 10; (byA.get(k) || byA.set(k, []).get(k)).push(hh); }
+        const W = 140,
+          Hh = 34,
+          x0 = 7,
+          x1 = W - 7,
+          top = Math.max(maxT, 1),
+          bx = mA => x0 + ((x1 - x0) * mA) / top,
+          byA = new Map();
+        for (const hh of hist) {
+          const k = Math.round(hh.mA * 10) / 10;
+          (byA.get(k) || byA.set(k, []).get(k)).push(hh);
+        }
         let svg = `<svg width="${W}" height="${Hh + 12}" viewBox="0 0 ${W} ${Hh + 12}" style="vertical-align:middle"><line x1="${x0}" y1="${Hh}" x2="${x1}" y2="${Hh}" stroke="#c8ccd2"/>`;
         for (const [mA, list] of byA) {
-          const RO = ['none', 'func', 'clin', 'subj', 'ad', 'sz']; list.sort((a, b) => RO.indexOf(a.types[0]) - RO.indexOf(b.types[0]));
-          list.forEach((hh, k) => { const y = Hh - 9 * (k + 1), main = hh.types[0]; svg += `<rect x="${bx(mA) - 5}" y="${y}" width="10" height="8" rx="1.5" fill="${C[main]}"${hh.types.length > 1 ? ` stroke="${C[hh.types[1]]}" stroke-width="1.6"` : ''}/>`; });
+          const RO = ['none', 'func', 'clin', 'subj', 'ad', 'sz'];
+          list.sort((a, b) => RO.indexOf(a.types[0]) - RO.indexOf(b.types[0]));
+          list.forEach((hh, k) => {
+            const y = Hh - 9 * (k + 1),
+              main = hh.types[0];
+            svg += `<rect x="${bx(mA) - 5}" y="${y}" width="10" height="8" rx="1.5" fill="${C[main]}"${hh.types.length > 1 ? ` stroke="${C[hh.types[1]]}" stroke-width="1.6"` : ''}/>`;
+          });
         }
-        return svg + `<text x="${x0}" y="${Hh + 10}" font-size="8" fill="#888">0</text><text x="${x1}" y="${Hh + 10}" font-size="8" fill="#888" text-anchor="end">${(Math.round(top * 10) / 10).toLocaleString(SV.LOC)} mA</text></svg>`;
+        return (
+          svg +
+          `<text x="${x0}" y="${Hh + 10}" font-size="8" fill="#888">0</text><text x="${x1}" y="${Hh + 10}" font-size="8" fill="#888" text-anchor="end">${(Math.round(top * 10) / 10).toLocaleString(SV.LOC)} mA</text></svg>`
+        );
       };
       const table = mode => {
-        const P = (G.stims.pairs || []).filter(r => r.mode === mode); if (!P.length) return '<p class="m">—</p>';
-        let html = '<table class="stimtab"><tr><th>paire</th><th>structures</th><th>réponses</th><th>intensité efficace</th><th>intensités testées</th><th>détail</th><th>date · heure</th></tr>', grp = null;
-        const GF = { sz: 'Crises déclenchées', ad: 'Post-décharges', subj: 'Réponses subjectives', func: 'Réponses fonctionnelles', clin: 'Réponses fonctionnelles', none: 'Sans réponse' };
+        const P = (G.stims.pairs || []).filter(r => r.mode === mode);
+        if (!P.length) return '<p class="m">—</p>';
+        let html =
+            '<table class="stimtab"><tr><th>paire</th><th>structures</th><th>réponses</th><th>intensité efficace</th><th>intensités testées</th><th>détail</th><th>date · heure</th></tr>',
+          grp = null;
+        const GF = {
+          sz: 'Crises déclenchées',
+          ad: 'Post-décharges',
+          subj: 'Réponses subjectives',
+          func: 'Réponses fonctionnelles',
+          clin: 'Réponses fonctionnelles',
+          none: 'Sans réponse',
+        };
         for (const r of P) {
-          if (r.top !== grp) { grp = r.top; html += `<tr class="grp"><td colspan="7"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${C[grp]};margin-right:6px;vertical-align:middle"></i>${GF[grp]}</td></tr>`; }
+          if (r.top !== grp) {
+            grp = r.top;
+            html += `<tr class="grp"><td colspan="7"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${C[grp]};margin-right:6px;vertical-align:middle"></i>${GF[grp]}</td></tr>`;
+          }
           html += `<tr><td class="mono"><b>${esc(r.key)}</b></td><td>${esc(r.struct)}</td><td style="white-space:nowrap">${dots(r.types)}</td><td>${r.ranges.length ? r.ranges.map(x => `<div style="white-space:nowrap"><span style="color:${x.color}">●</span> ${esc(x.fr)} : <b class="mono">${esc(x.txt)}</b></div>`).join('') : '<span class="m">—</span>'}</td><td>${spark(r.hist, r.maxT)}<div class="m" style="font-size:10.5px">${esc(r.tested)}</div></td><td>${esc(r.detail)}${r.notes ? `<div class="m"><i>${esc(r.notes)}</i></div>` : ''}</td><td class="mono" style="font-size:11px">${esc(r.when)}</td></tr>`;
         }
         html += '</table>';
-        const rows = G.stims.rows.filter(r => r.mode === mode).slice().sort((a, b) => (a.t || '').localeCompare(b.t || ''));
+        const rows = G.stims.rows
+          .filter(r => r.mode === mode)
+          .slice()
+          .sort((a, b) => (a.t || '').localeCompare(b.t || ''));
         html += `<details class="stimlog"><summary>Journal détaillé (${rows.length} stimulation${rows.length > 1 ? 's' : ''}, ordre chronologique)</summary><table><tr><th>paire</th><th>mA</th><th>ms · s</th><th>réponses</th><th>détail</th><th>note</th><th>date · heure</th></tr>${rows.map(r => `<tr><td class="mono"><b>${esc(r.p.key)}</b></td><td class="mono">${SV.Seeg.fmtA(r.mA)}</td><td class="mono">${r.pulse} · ${r.dur}</td><td style="white-space:nowrap">${dots(SV.Seeg.stimTypes(r).map(t => ({ fr: SV.Seeg.RESP[t].fr, color: C[t] })))}</td><td>${esc(r.summary)}</td><td>${esc(r.note || '')}</td><td class="mono">${esc(r.date)}${r.date && r.time ? ' · ' : ''}${esc(r.time)}</td></tr>`).join('')}</table></details>`;
         return html;
       };
@@ -119,8 +213,17 @@ ${H(L + 1, 'Chocs 1 Hz — réponses électriques')}${table('shock')}${G.stims.c
 <table><tr><th>paire</th><th>étape</th><th>structures</th><th>date</th><th>stimulations préalables</th><th>note</th></tr>${G.thermo.rows.map(r => `<tr><td class="mono"><b>${esc(r.key)}</b></td><td><span style="color:${r.statusColor || '#e12d37'}">●</span> ${esc(r.statusFr || 'réalisée')}${r.validatedBy ? `<br><span class="m">${esc(r.validatedBy)}</span>` : ''}</td><td>${esc(r.struct)}</td><td class="mono">${esc(r.date)}</td><td>${esc(r.stims)}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>`;
     }
     if (G.quant && G.quant.length) {
-      const grouped = G.quant.some(q => q.group), lv = grouped ? L + 2 : L + 1; let g0 = null;
-      out += `${H(L, (o.titles && o.titles.quant) || 'Quantifications')}` + G.quant.map(q => `${grouped && q.group !== g0 ? (g0 = q.group, H(L + 1, esc(q.group || 'Autres analyses'))) : ''}${quantSet(q, { lv, base })}`).join('');
+      const grouped = G.quant.some(q => q.group),
+        lv = grouped ? L + 2 : L + 1;
+      let g0 = null;
+      out +=
+        `${H(L, (o.titles && o.titles.quant) || 'Quantifications')}` +
+        G.quant
+          .map(
+            q =>
+              `${grouped && q.group !== g0 ? ((g0 = q.group), H(L + 1, esc(q.group || 'Autres analyses'))) : ''}${quantSet(q, { lv, base })}`
+          )
+          .join('');
     }
     return out;
   }
@@ -130,25 +233,46 @@ ${H(L + 1, 'Chocs 1 Hz — réponses électriques')}${table('shock')}${G.stims.c
   /** tableau resserré : plots au-dessus du seuil de la méthode (EI : zone épileptogène ≥ 0,4 puis zone de propagation
    *  0,1–0,4), sinon les 10 valeurs les plus hautes ; tableau complet replié */
   function quantTable(q) {
-    const rows = (q.rows || []).slice().sort((a, b) => b.value - a.value), thr = q.thr != null && isFinite(q.thr) ? +q.thr : null, pz = thr != null && q.pz != null && isFinite(q.pz) ? +q.pz : null;
-    const top = thr != null ? rows.filter(r => +r.value >= thr) : rows.slice(0, 10), prop = pz != null ? rows.filter(r => +r.value > pz && +r.value < thr) : [];
-    const dot = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};vertical-align:middle;margin-right:4px"></i>`;
-    const zone = r => pz == null ? '' : `<td>${+r.value >= thr ? '<b>EZ</b>' : +r.value > pz ? 'PZ' : ''}</td>`;
-    const head = `<tr><th>plot</th><th>structures</th><th>${esc(q.name)}</th>${pz != null ? '<th title="EZ : zone épileptogène ; PZ : zone de propagation">zone</th>' : ''}</tr>`, row = r => `<tr><td class="mono"><b>${esc(r.key)}</b></td><td>${esc(r.struct)}</td><td class="mono">${dot(r.color)}${fmtV(r.value)}</td>${zone(r)}</tr>`;
+    const rows = (q.rows || []).slice().sort((a, b) => b.value - a.value),
+      thr = q.thr != null && isFinite(q.thr) ? +q.thr : null,
+      pz = thr != null && q.pz != null && isFinite(q.pz) ? +q.pz : null;
+    const top = thr != null ? rows.filter(r => +r.value >= thr) : rows.slice(0, 10),
+      prop = pz != null ? rows.filter(r => +r.value > pz && +r.value < thr) : [];
+    const dot = c =>
+      `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};vertical-align:middle;margin-right:4px"></i>`;
+    const zone = r => (pz == null ? '' : `<td>${+r.value >= thr ? '<b>EZ</b>' : +r.value > pz ? 'PZ' : ''}</td>`);
+    const head = `<tr><th>plot</th><th>structures</th><th>${esc(q.name)}</th>${pz != null ? '<th title="EZ : zone épileptogène ; PZ : zone de propagation">zone</th>' : ''}</tr>`,
+      row = r =>
+        `<tr><td class="mono"><b>${esc(r.key)}</b></td><td>${esc(r.struct)}</td><td class="mono">${dot(r.color)}${fmtV(r.value)}</td>${zone(r)}</tr>`;
     const shown = top.length + prop.length;
-    const lead = thr != null ? (top.length ? `${top.length} plot${top.length > 1 ? 's' : ''} ≥ ${fmtV(thr)}${pz != null ? ' (zone épileptogène)' : ''}` : `aucun plot ≥ ${fmtV(thr)}`) + (pz != null ? ` · ${prop.length} entre ${fmtV(pz)} et ${fmtV(thr)} (zone de propagation)` : '') : `${top.length} valeur${top.length > 1 ? 's' : ''} les plus élevées`;
+    const lead =
+      thr != null
+        ? (top.length
+            ? `${top.length} plot${top.length > 1 ? 's' : ''} ≥ ${fmtV(thr)}${pz != null ? ' (zone épileptogène)' : ''}`
+            : `aucun plot ≥ ${fmtV(thr)}`) +
+          (pz != null ? ` · ${prop.length} entre ${fmtV(pz)} et ${fmtV(thr)} (zone de propagation)` : '')
+        : `${top.length} valeur${top.length > 1 ? 's' : ''} les plus élevées`;
     return `<p class="m qlead">${lead}${rows.length > shown ? ` (sur ${rows.length} plots)` : ''}</p>${shown ? `<table class="qtop">${head}${top.concat(prop).map(row).join('')}</table>` : ''}${rows.length > shown ? `<details class="qfull"><summary>Tableau complet (${rows.length} plots)</summary><table>${head}${rows.map(row).join('')}</table></details>` : ''}`;
   }
   /** un jeu : titre, réseau éventuel, échelle, vues, tableau resserré ; o { lv, base, title } */
   function quantSet(q, o) {
-    o = o || {}; const base = slug(o.base || 'cas');
+    o = o || {};
+    const base = slug(o.base || 'cas');
     return `${H(o.lv || 3, esc(o.title || q.name) + (q.unit ? ` (${esc(q.unit)})` : '') + ` <span class="m">— ${(q.rows || []).length} plots${q.source ? ' · ' + esc(q.source) : ''}</span>`)}${q.net ? `<p class="m">Liens : ${esc(q.net)} — flèche de la voie qui précède vers celle qui suit.</p>` : ''}
-${q.views && q.views.length || q.mode ? `<div class="m" style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><span class="mono">${fmtV(q.min)}</span><i style="display:inline-block;width:160px;height:10px;border-radius:5px;background:${q.mode === 'size' ? '#ffc85a' : q.cmapCss}"></i><span class="mono">${fmtV(q.max)}</span><span>${q.mode === 'size' ? 'taille ∝ valeur' : q.mode === 'both' ? 'couleur et taille ∝ valeur' : 'couleur'}</span></div>` : ''}
+${(q.views && q.views.length) || q.mode ? `<div class="m" style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><span class="mono">${fmtV(q.min)}</span><i style="display:inline-block;width:160px;height:10px;border-radius:5px;background:${q.mode === 'size' ? '#ffc85a' : q.cmapCss}"></i><span class="mono">${fmtV(q.max)}</span><span>${q.mode === 'size' ? 'taille ∝ valeur' : q.mode === 'both' ? 'couleur et taille ∝ valeur' : 'couleur'}</span></div>` : ''}
 ${q.views && q.views.length ? views(q.views, base) : ''}${quantTable(q)}${q.regions && q.regions.length ? regionTable(q.regions) : ''}`;
   }
   /** régions candidates d'un jeu « empreinte connectivité » */
   function regionTable(R) {
-    return `<p class="m qlead">Régions candidates (empreinte connectivité : reliées aux voies à l’empreinte la plus nette, échantillonnées ou non)</p><table class="qtop"><tr><th>région</th><th>score</th><th>SEEG</th><th>reliée à</th></tr>${R.slice(0, 8).map(x => `<tr><td><b>${esc(x.name)}</b></td><td class="mono">${fmtV(x.score)}</td><td>${x.sampled ? 'échantillonnée' : '<b>non échantillonnée</b>'}</td><td class="m">${(x.via || []).map(([n, f]) => `${esc(n)} ${Math.round(f * 100)} %`).join(' · ')}</td></tr>`).join('')}</table>`;
+    return `<p class="m qlead">Régions candidates (empreinte connectivité : reliées aux voies à l’empreinte la plus nette, échantillonnées ou non)</p><table class="qtop"><tr><th>région</th><th>score</th><th>SEEG</th><th>reliée à</th></tr>${R.slice(
+      0,
+      8
+    )
+      .map(
+        x =>
+          `<tr><td><b>${esc(x.name)}</b></td><td class="mono">${fmtV(x.score)}</td><td>${x.sampled ? 'échantillonnée' : '<b>non échantillonnée</b>'}</td><td class="m">${(x.via || []).map(([n, f]) => `${esc(n)} ${Math.round(f * 100)} %`).join(' · ')}</td></tr>`
+      )
+      .join('')}</table>`;
   }
 
   // ------------------------------------------------------------------------------------------------ document
@@ -196,24 +320,6 @@ h3.szband{border-bottom:none;font-size:14px;color:#1a1d23}details.qfull{margin:4
 @media print{body{margin:0}h2,h3,h4{page-break-after:avoid}.pb{page-break-before:always}.toc{display:none}
  body.lb-print>*:not(#lb){display:none!important} body.lb-print #lb{display:flex;position:static;background:#fff;height:auto}
  body.lb-print #lb img{max-width:100%;max-height:185mm;width:auto;box-shadow:none;border-radius:0} body.lb-print #lb .lb-bar{display:none}}`;
-  /** v5 — copie riche depuis le rapport ouvert dans le navigateur : bouton ⧉ sur chaque tableau et figure (HTML + texte,
-   *  collage dans Word / PowerPoint / mail) ; absent à l'impression */
-  const CLIPJS = `<style>
-.cpw{position:relative}.cpb{position:absolute;top:2px;right:2px;z-index:30;width:24px;height:24px;border-radius:6px;border:1px solid #cfd5de;background:#fff;color:#6b7484;cursor:pointer;font:13px/22px system-ui;text-align:center;opacity:0;transition:opacity .15s}
-.cpw:hover>.cpb{opacity:.9}.cpb:hover{color:#0d1016;border-color:#4cc9f0}.cpb.ok{color:#1d9a4a;border-color:#1d9a4a;opacity:1}@media print{.cpb{display:none!important}}
-</style>
-<script>
-(function(){
-  var CSS='table{border-collapse:collapse;font:10.5pt Calibri,Arial,sans-serif}th,td{border:1px solid #999;padding:2px 6px;vertical-align:top}th{background:#eee;text-align:left}';
-  function txt(el){var rows=[].slice.call(el.querySelectorAll('tr'));if(rows.length)return rows.map(function(tr){return [].slice.call(tr.children).map(function(td){return td.innerText.replace(/\\s+/g,' ').trim();}).join('\\t');}).join('\\n');return el.innerText;}
-  function clone(el){var c=el.cloneNode(true);[].slice.call(c.querySelectorAll('button,.cpb,details,[hidden]')).forEach(function(x){x.remove();});[].slice.call(c.querySelectorAll('canvas')).forEach(function(cv){try{var im=document.createElement('img');im.src=cv.toDataURL('image/png');cv.replaceWith(im);}catch(e){cv.remove();}});return c;}
-  function copy(el,b){var c=clone(el),html='<!doctype html><html><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+c.outerHTML+'</body></html>',t=txt(c);
-    var done=function(ok){b.textContent=ok?'✓':'✗';b.classList.toggle('ok',ok);setTimeout(function(){b.textContent='⧉';b.classList.remove('ok');},1400);};
-    if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]).then(function(){done(true);},function(){navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(false);});});}
-    else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(false);});}
-  [].slice.call(document.querySelectorAll('table, figure, .fig, .views, .shot, .hyp, .card')).forEach(function(el){if(el.closest('#lb,#stoc,.cpw'))return;var b=document.createElement('button');b.className='cpb';b.type='button';b.textContent='⧉';b.title='Copier (texte mis en forme) — collage dans Word, PowerPoint, mail';b.onclick=function(e){e.stopPropagation();e.preventDefault();copy(el,b);};el.classList.add('cpw');el.appendChild(b);});
-})();
-</script>`;
   /** sommaire latéral qui suit la lecture (titres h2 / h3) : section en cours surlignée, clic pour s'y rendre ; replié en bouton
    *  sur un écran étroit ; absent à l'impression (le sommaire statique éventuel est alors masqué à l'écran) */
   const SIDETOC = `<style>
@@ -264,7 +370,10 @@ body.stoc .toc{display:none}
 </script>`;
   /** document complet : head = { title, subtitle, brand, logo, font, meta: [texte des pastilles], foot } */
   function wrap(head, body) {
-    const B = Object.assign({ name: 'EpiScope', tagline: 'Visualize seizures', credit: '', year: new Date().getFullYear() }, head.brand || {});
+    const B = Object.assign(
+      { name: 'EpiScope', tagline: 'Visualize seizures', credit: '', year: new Date().getFullYear() },
+      head.brand || {}
+    );
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(B.name)} — ${esc(head.title || 'rapport')}</title>
 <style>${head.font ? `@font-face{font-family:"Bodoni Moda";src:url(${head.font}) format("woff2");font-weight:500}` : ''}${head.serif ? `@font-face{font-family:"Aleo";src:url(${head.serif}) format("woff2");font-weight:100 900}` : ''}${STYLE}</style></head><body>
 <header class="rhead">${head.logo ? `<img class="logo" src="${head.logo}" alt="">` : ''}<div><div class="appname">${esc(B.name)}</div><div class="tagline">${esc(B.tagline)}</div></div><div class="rtitle"><h1>${esc(head.title || '')}</h1><div class="sub">${esc(head.subtitle || '')} · ${new Date().toLocaleDateString(SV.LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</div></div></header>
@@ -272,22 +381,56 @@ ${head.meta && head.meta.length ? `<div class="rmeta">${head.meta.map(m => `<spa
 ${body}
 ${LIGHTBOX}
 ${SIDETOC}
-${CLIPJS}
-<div class="foot">${esc(B.name)} ${B.credit ? '(' + esc(B.credit) + ' ' + B.year + ')' : ''}, prototype de recherche non validé pour un usage clinique. ${esc(head.foot || 'Les plausibilités affichées résultent d\'une base de référence éditable (littérature SEEG et stimulation, Semio2Brain) et d\'un modèle de propagation sur réseau ; elles alimentent la discussion anatomo-électro-clinique et ne constituent pas une localisation.')}</div>
+<div class="foot">${esc(B.name)} ${B.credit ? '(' + esc(B.credit) + ' ' + B.year + ')' : ''}, prototype de recherche non validé pour un usage clinique. ${esc(head.foot || "Les plausibilités affichées résultent d'une base de référence éditable (littérature SEEG et stimulation, Semio2Brain) et d'un modèle de propagation sur réseau ; elles alimentent la discussion anatomo-électro-clinique et ne constituent pas une localisation.")}</div>
 </body></html>`;
   }
-  function paramsLine(p, connectome) { return `<div class="mono m">gain de propagation ${p.prop_gain} · persistance ${p.persist} · λ distance ${p.dist_lambda} mm · homotopique ${p.homotopic} · poids Semio2Brain ${p.s2b_weight} · τ origine ${p.onset_tau} s · relais ${p.relay_gain}${connectome ? ' · ' + esc(connectome) : ''}</div>`; }
+  function paramsLine(p, connectome) {
+    return `<div class="mono m">gain de propagation ${p.prop_gain} · persistance ${p.persist} · λ distance ${p.dist_lambda} mm · homotopique ${p.homotopic} · poids Semio2Brain ${p.s2b_weight} · τ origine ${p.onset_tau} s · relais ${p.relay_gain}${connectome ? ' · ' + esc(connectome) : ''}</div>`;
+  }
 
   /** rapport d'une crise (format historique) */
   function build(ctx) {
-    const { db } = ctx, meta = [`dominance hémisphérique ${ctx.patient.dominant === 'R' ? 'droite' : 'gauche'}`];
+    const { db } = ctx,
+      meta = [`dominance hémisphérique ${ctx.patient.dominant === 'R' ? 'droite' : 'gauche'}`];
     if (ctx.patient.eeg_onset != null) meta.push(`début EEG à ${SV.fmtT(ctx.patient.eeg_onset)} du premier signe`);
     if (ctx.patient.seizure_end != null) meta.push(`fin clinique à ${SV.fmtT(ctx.patient.seizure_end)}`);
     if (ctx.patient.state) meta.push(ctx.patient.state === 'sleep' ? 'sommeil' : 'veille');
-    meta.push('atlas VEP sur le gabarit MNI 2009b', `base ${db.meta.version || ''} (${(db.meta.built || '').slice(0, 10)})`, new Date().toLocaleString(SV.LOC));
-    const body = seizure(ctx, { lv: 2 }) + implantation(ctx, { lv: 2 }) + seeg(ctx.seeg, { lv: 2, caseName: ctx.caseName }) + `<h2>Paramètres du modèle</h2>${paramsLine(ctx.result.params, ctx.connectome)}`;
-    return wrap({ title: ctx.caseName || 'cas sans nom', subtitle: 'Compte rendu anatomo-électro-clinique', brand: ctx.brand, logo: ctx.logo, font: ctx.font, meta }, body);
+    meta.push(
+      'atlas VEP sur le gabarit MNI 2009b',
+      `base ${db.meta.version || ''} (${(db.meta.built || '').slice(0, 10)})`,
+      new Date().toLocaleString(SV.LOC)
+    );
+    const body =
+      seizure(ctx, { lv: 2 }) +
+      implantation(ctx, { lv: 2 }) +
+      seeg(ctx.seeg, { lv: 2, caseName: ctx.caseName }) +
+      `<h2>Paramètres du modèle</h2>${paramsLine(ctx.result.params, ctx.connectome)}`;
+    return wrap(
+      {
+        title: ctx.caseName || 'cas sans nom',
+        subtitle: 'Compte rendu anatomo-électro-clinique',
+        brand: ctx.brand,
+        logo: ctx.logo,
+        font: ctx.font,
+        meta,
+      },
+      body
+    );
   }
 
-  SV.Report = { build, wrap, seizure, implantation, seeg, views, quantSet, quantTable, paramsLine, esc, slug, IMG, SIDETOC };
-})(window.SV = window.SV || {});
+  SV.Report = {
+    build,
+    wrap,
+    seizure,
+    implantation,
+    seeg,
+    views,
+    quantSet,
+    quantTable,
+    paramsLine,
+    esc,
+    slug,
+    IMG,
+    SIDETOC,
+  };
+})((window.SV = window.SV || {}));

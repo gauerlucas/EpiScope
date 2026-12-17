@@ -11,69 +11,66 @@ lead: La phase 1 réunit les crises enregistrées en vidéo-EEG, leur sémiologi
 # Phase 1 : crises et EEG de scalp
 
 !!! bref
-    - **Où ?** Étape **Phase 1** du parcours. Onglets : *Vue d'ensemble · Intercritique · Crises · Analyses · Synthèse · Galerie*.
+    - **Où ?** Étape **Phase 1** du parcours. Onglets : *Vue d'ensemble · Intercritique · Crises · Synthèse · Captures*.
     - **Minimum** : décrire les crises habituelles. Le compte rendu d'EEG et les tracés sont un plus.
     - **Temps** : trois à cinq minutes par crise avec la vidéo.
 
 ## Vue d'ensemble
 
-L'onglet [[Vue d'ensemble]] s'ouvre en premier. Il réunit ce qu'est l'exploration et où elle en est :
+L'onglet [[Vue d'ensemble]] s'ouvre en premier. Il **montre** l'exploration, sans rien y modifier : chaque chose se gère dans son onglet.
 
-- **libellé, dates de début et de fin, centre, statut** et **notes** (déroulement, sevrage, incidents ; les notes des anciennes « séances » y ont été versées) ;
-- les **compteurs** (crises habituelles et décrites, tracés, vidéos) et l'état du compte rendu (rythme de fond, intercritique, critique, conclusion) ;
-- une **frise** des jours de l'exploration (J1, J2…) : tracés importés en bandes à l'heure réelle (violet : avec crise, bleu : intercritique), crises en losanges (pleins : décrites ; vides : à décrire). Un clic sur une crise l'ouvre. Une crise rapportée rattachée mais datée loin de l'exploration est citée sous la frise sans l'étirer ;
-- la **liste des crises** et celle des **tracés importés**, avec un lien vers les onglets [[Crises]] et [[Analyses]].
+- En tête : **libellé, dates de début et de fin, centre, statut** et **notes** (déroulement, sevrage, incidents), puis l'état du compte rendu.
+- Une **frise** des jours (J1, J2…) : tracés en bandes à l'heure réelle (violet : avec crise, bleu : intercritique), vidéos calées, crises en losanges (pleins : décrites ; vides : à décrire). Un clic sur une crise l'ouvre.
+- Un **résumé**, une ligne par sorte : crises (nombre, habituelles, types), intercritique (périodes, représentatives, foyers), tracés et vidéos, dérivés ; chaque ligne mène à l'onglet qui la gère ([[onglet Crises ›]], [[onglet Intercritique ›]], [[Synthèse ›]]).
 
 ## Les crises de l'exploration
 
-L'onglet [[Crises]] liste les crises de la phase 1, regroupées par jour d'enregistrement (J1, J2… d'après leur date) : date et heure, caractère habituel, vigilance, séquence des signes. [[+ Crise]] en ajoute une ; [[ouvrir]] ouvre sa saisie ; [[⋯]] › [[Rattacher une crise rapportée du dossier…]] y range une vidéo familiale décrite avant l'hospitalisation (voir [les crises rapportées](10-patients.md#les-crises-rapportees)). En bas de l'onglet :
+L'onglet [[Crises]] est la **liste des crises lues**, comme l'onglet Intercritique est celle des périodes. En tête, les **types de crises** : [[＋ type]] en crée un (nom, couleur, description) ; un type regroupe des crises semblables pour la synthèse. Puis la **saisie rapide** : l'heure seule, « J3 14:32 » ou « 12/04 14:32 », la vigilance (veille, sommeil, ou le stade N1, N2, N3, paradoxal), le type, « comme Crise n » pour reprendre une sémiologie déjà décrite, crise clinique ou décharge infraclinique ; Entrée ajoute et garde la main dans le champ.
 
-Chaque crise porte quatre **pastilles d'état** : *sémiologie* (nombre de signes, ou « à décrire »), *vidéo*, *tracé* (début de crise marqué, ou « début ? ») et *analyses*. On voit d'un coup d'œil, sur une vidéo-EEG d'une ou deux semaines, les crises quantifiées mais pas encore décrites, et l'inverse.
+Chaque crise a sa ligne :
 
-- **Crises annotées dans les tracés** : les débuts de crise trouvés dans les fichiers importés (une nuit peut en contenir plusieurs) apparaissent en tête de l'onglet s'ils n'ont pas de fiche. [[créer la fiche]] crée la crise à l'heure du tracé et y marque le début (et la fin si elle est annotée) ; [[rattacher à …]] la relie à la crise déjà saisie à la même heure (à 2 min près). Deux exports qui se recouvrent (la nuit entière et un segment de crise, par exemple) sont signalés, et la crise n'est comptée qu'une fois.
-- **Reprendre la sémiologie** : [[⋯]] d'une crise › [[Reprendre la sémiologie de…]] copie les signes d'une autre crise du dossier (crises stéréotypées, crise rapportée), avec leurs temps ; il reste à ajuster les marqueurs. L'état d'avant reste dans l'historique du dossier.
+- date et heure, vigilance, type, crise habituelle ou non ; ☆ / ★ la marque **représentative** : la synthèse se fait sur les crises marquées, sinon sur toutes ;
+- sa **lecture en texte libre** : sémiologie (on peut l'interpréter sans pointer les signes) et EEG critique ; une crise peut être électrique sans sémiologie, ou clinique sans tracé ;
+- en EEG de scalp, trois **cartes 10-20** : début (début, précoce, tardive), corps de crise, lent post-critique — un clic sur une électrode monte d'un cran, un clic droit l'efface ;
+- son tracé (rattaché, à rattacher, ou absent) et ses captures ; [[Sémiologie…]] ouvre l'écran de la crise ; [[⋯]] : rattacher ou détacher un tracé, reprendre la sémiologie d'une autre crise, supprimer.
 
-- **EEG critique** et **post-critique** : description pour l'ensemble des crises, avec des phrases types ([[phrases ▾]]) et un texte proposé ([[proposer]]) ;
-- **Événements enregistrés** : crises épileptiques, crises fonctionnelles dissociatives, autres manifestations (malaise, parasomnie, attaque de panique…) ;
-- la **carte 10-20** du début des crises : un clic sur une électrode augmente l'intensité, un clic droit l'efface.
+Dessous : les **crises annotées dans les tracés** (débuts de crise trouvés dans les fichiers importés, sans fiche : [[créer la fiche]] ou [[rattacher à …]]), puis les **tracés** importés ([[＋ Tracé…]] ; heure de début corrigible si l'en-tête est faux, rattacher à une crise, caler une vidéo, supprimer), les **vidéos** et les **dérivés** des crises (jeux de sources avec [[Voir en 3D]], calculs gardés).
 
-![L'onglet Crises : la liste, l'EEG critique et la carte du début des crises.](shot:phase1-crises)
+Dans l'écran d'une crise, la **liste courte des crises** est sur sa ligne, sous les onglets : une pastille par crise ; 〰 = tracé rattaché, ▶ = vidéo, point orange = sémiologie à décrire, trait pointillé = crise non habituelle. [[‹]] [[›]] passent à la voisine ; [[＋ Crise]] en ajoute une ; [[Liste ›]] revient à l'onglet Crises.
 
 ## Décrire une crise
 
 L'écran d'une crise a trois colonnes et une frise :
 
-![① mode de saisie et chronomètre ; ② côté du signe suivant ; ③ recherche et palette des signes ; ④ séquence saisie ; ⑤ vue 3D ; ⑥ résultats ; ⑦ frise.](shot:crise-workspace-annot)
+![① chronomètre ; ② côté du signe suivant ; ③ recherche et palette des signes ; ⑤ vue 3D ; ⑥ panneau de droite ; ⑦ frise.](shot:crise-workspace-annot)
 
-### Trois modes de saisie
+### Le chrono
 
-| Mode | Quand l'utiliser |
-|---|---|
-| [[Chrono]] | Vous regardez la vidéo. <kbd>Espace</kbd> démarre le chronomètre au premier signe (t = 0), le met en pause et le relance avec la vidéo. Chaque signe est horodaté au temps du chronomètre. |
-| [[Séquence]] | Vous connaissez l'ordre des signes mais pas leur timing. Les signes sont espacés régulièrement. |
-| [[Manuel]] | Vous recopiez les temps d'un compte rendu. |
+<kbd>Espace</kbd> démarre le chronomètre au premier signe (t = 0), le met en pause et le relance avec la vidéo. Chaque signe cliqué prend l'heure du chronomètre, arrondie à la demi-seconde. Le chrono suit aussi le curseur de la frise : pour placer un signe à un instant précis, posez d'abord le curseur. Il n'y a plus de modes « Séquence » ni « Manuel » ni de liste « Séquence » : la frise montre la séquence, et s'y corrige.
+
+Le t = 0 est toujours le **premier évènement**, premier signe clinique ou début électrique. Un clic droit sur le tracé posé à côté des vues, [[Début de crise EEG ici]], pose le début EEG : le chrono et la frise s'y placent ; si l'EEG commence avant le premier signe, les signes se décalent d'autant, et les heures réelles de chacun restent enregistrées. Saisir le début EEG dans le chrono déplace son trait sur le tracé. Une fois la crise calée sur le tracé, un curseur vertical y suit l'instant de la crise — chrono, frise, vidéo, lecture — et la page tourne quand il en sort ; un clic sur le tracé y place le chrono, la frise et la vidéo. À côté des vues, le tracé s'affiche à 10 s par page. Les signes de négligence (héminégligence, orientation du regard, sous-utilisation d'un membre) se trouvent en tapant « néglig ».
 
 ### Ajouter un signe
 
 - Tapez quelques lettres dans la recherche (« peur », « automat », « version »), puis <kbd>Entrée</kbd>. Le vocabulaire suit la classification ILAE ; les synonymes courants sont reconnus.
 - Ou cliquez sur une pastille de la palette, rangée par catégorie (auras, signes cognitifs et émotionnels, moteurs, automatismes, végétatifs, post-critiques).
-- Le **côté** se règle avant (touches <kbd>1</kbd> gauche, <kbd>2</kbd> droite, <kbd>3</kbd> bilatéral, <kbd>4</kbd> inconnu, ou boutons [[Gauche]] [[Droite]] [[Bilat.]] [[?]]) ou après, dans la séquence. Pour les signes qui en ont une, une **topographie** est proposée (face, membre supérieur…).
+- Le **côté** se règle avant (touches <kbd>1</kbd> gauche, <kbd>2</kbd> droite, <kbd>3</kbd> bilatéral, <kbd>4</kbd> inconnu, ou boutons [[Gauche]] [[Droite]] [[Bilat.]] [[?]]) ou après, sur la frise (clic droit). Pour les signes qui en ont une, une **topographie** est proposée (face, membre supérieur…).
 
 !!! astuce
     Dès que vous tapez une lettre, le curseur va dans la recherche : inutile de cliquer dessus.
 
 ### Avec la vidéo dans EpiScope
 
-[[Vidéo +]] lie une vidéo de la galerie (ou en importe une). Elle s'affiche à gauche de la 3D et pilote le chronomètre : un clic sur l'image met en pause, vous choisissez le signe, il est horodaté au temps de la vidéo ; <kbd>Espace</kbd> reprend ; [[⟲ 0]] fixe t = 0 à l'image affichée. La frise, les flèches et la séquence déplacent la vidéo. Si une vidéo calée sur l'heure des tracés couvre le début de la crise, elle est trouvée toute seule, déjà placée au début de la crise (voir [Vidéo et tracé](#video-et-trace)).
+[[Vidéo +]] lie une vidéo de la galerie (ou en importe une). Elle s'affiche à gauche de la 3D et pilote le chronomètre : un clic sur l'image met en pause, vous choisissez le signe, il est horodaté au temps de la vidéo ; <kbd>Espace</kbd> reprend ; [[⟲ 0]] fixe t = 0 à l'image affichée. La frise et les flèches déplacent la vidéo. Si une vidéo calée sur l'heure des tracés couvre le début de la crise, elle est trouvée toute seule, déjà placée au début de la crise (voir [Vidéo et tracé](#video-et-trace)).
 
 ### Corriger la séquence
 
 La frise en bas se manipule comme un montage vidéo :
 
 - **glisser le milieu** d'une barre la déplace, **glisser un bord** change le début ou la fin (pas de 0,1 s, aimant sur la tête de lecture et sur les autres signes ; <kbd>Alt</kbd> pour s'en passer) ;
-- **clic droit** sur un signe (frise ou séquence) : côté, topographie, certitude ;
+- **clic droit** sur un signe : côté, topographie, certitude, dupliquer, supprimer ;
 - **double-clic** : tous ses paramètres ;
-- poignée ⋮⋮ dans la séquence : réordonner ; <kbd>Suppr</kbd> : retirer le signe choisi.
+- <kbd>Suppr</kbd> : retirer le signe choisi ; [[⋯]] à côté du chrono : décaler tous les temps, effacer tous les signes.
 
 Les champs **EEG début / fin** en haut à gauche situent le début électrique par rapport au premier signe clinique (négatif si l'EEG précède la clinique) : la latence clinique compte dans le raisonnement.
 
@@ -83,38 +80,38 @@ Les champs **EEG début / fin** en haut à gauche situent le début électrique 
 
 [[▶ Lecture]] (ou <kbd>Maj</kbd>+<kbd>Espace</kbd>) rejoue la crise : les régions s'allument quand elles deviennent plausibles, le réseau se dessine entre elles. Les flèches <kbd>←</kbd> <kbd>→</kbd> avancent d'une demi-seconde.
 
-Le panneau de droite a quatre onglets :
+Le panneau de droite a cinq onglets :
 
 | Onglet | Ce qu'il montre |
 |---|---|
+| [[Analyse visuelle]] | Le début de **cette** crise sur les électrodes du 10-20 (clic : début → précoce → tardive → rien ; clic droit : retirer) et la description de l'EEG critique de la crise. |
+| [[Quantifications]] | Le tracé de la crise — rattaché, à rattacher (s'il couvre l'heure de la crise), à choisir parmi les tracés de l'exploration ou à importer — et les méthodes utiles en période critique (en scalp : la source du début de crise), avec les calculs gardés. [[Ouvrir à côté]] ouvre le tracé **à côté de la 3D**, avec ses réglages (montage, page, amplitude, filtres) : à côté des vues ou sur un écran bas, seuls la page et l'amplitude restent sur la ligne du tracé, le reste sous [[⚙ Réglages]] ; son panneau de méthode vient dans l'onglet. Le tracé suit le curseur de la frise ; [[⤢]] le met en grand, [[⇲]] ou <kbd>Échap</kbd> le remet à côté. Le bouton [[Tracé]] de la barre fait de même. |
 | [[Réseau à t]] | Les régions plausiblement actives à l'instant affiché, avec leur score (0 à 1) et le signe qui les justifie (*évidence directe*, *relais*, *propagation*). |
 | [[Origine]] | Les régions d'où la crise peut être partie, classées, avec la latéralisation (barre gauche / droite) et les hypothèses de réseau H1 à H4. Une région sans signe propre est marquée « silencieuse ? ». |
 | [[Cibles]] | Les régions à échantillonner si l'on envisage une SEEG : candidates d'origine, zones symptomatogènes précoces, relais. |
-| [[Modèle]] | Les réglages du calcul et la classification ILAE de la crise, dérivée de la séquence. |
+
+Les réglages du modèle sémiologique et le connectome du patient sont dans le menu [[⋯]] › *Paramétrage* › [[Modèle sémiologique…]].
 
 ![L'onglet Origine : régions candidates, latéralisation, hypothèses de réseau.](shot:crise-origine)
 
 !!! attention
     Les scores mesurent la **compatibilité** d'une région avec la séquence saisie, à partir de la littérature. Ce ne sont pas des probabilités de zone épileptogène. Voir [Le modèle sémiologie → régions](@m-semiologie).
 
-[[‹]] [[›]] en haut de l'écran passent à la crise voisine.
+La liste courte des crises, en haut de l'écran, passe à une autre crise.
 
 ## L'intercritique
 
-L'onglet [[Intercritique]] rassemble le compte rendu de l'EEG intercritique :
+L'onglet [[Intercritique]] est la **liste des périodes lues**. En tête, les **foyers** : [[＋ foyer]] en crée un — pointes ou ondes lentes, un nom (« pointes temporales gauches »), une couleur ; un foyer se suit d'une période à l'autre. [[＋ Période…]] ajoute une période : son **début et sa fin** (jour seul, ou jour et heure ; une nuit va d'un jour au lendemain), sa vigilance, l'état du traitement, et si elle est lue sur un tracé, la plage de ce tracé ([[＋ Plage d'un tracé…]]).
 
-- **rythme de fond** et **anomalies intercritiques**, avec phrases types ([[phrases ▾]]) et textes proposés d'après la carte ([[proposer]]) ;
-- **épreuves d'activation** : SLI (simple ou détaillée par fréquence), hyperpnée, autres (privation de sommeil, lecture, calcul…) ;
-- **cartes 10-20** des pointes et des ondes lentes, **en veille et au sommeil** (les anomalies et les foyers diffèrent souvent) : intensité 1 à 3 par électrode, rendue en carte d'amplitude, avec la topographie écrite (« frontopolaires et frontales gauches (max. Fp1) »). Une carte saisie avant la version 2.0, sans vigilance, reste affichée à part avec [[→ veille]] et [[→ sommeil]] pour la ranger ;
-- **tracés et captures** intercritiques, datés, en veille ou en sommeil (<kbd>Ctrl</kbd>+<kbd>V</kbd>).
+Chaque période a sa ligne : ☆ / ★ (représentative : la synthèse se fait sur les périodes marquées, sinon sur toutes), ses dates, son tracé, sa **lecture en texte libre** et, par foyer, une **carte 10-20** ([[＋ carte 10-20]] › le foyer ; un clic sur une électrode : + → ++ → +++, clic droit : effacer). Une période notée sans tracé qu'un tracé importé couvre propose [[⇢ lier au tracé]] : elle devient une plage de ce tracé et ne fait plus qu'une ligne. [[＋ capture]] y lie une capture.
 
-![L'intercritique : compte rendu, épreuves d'activation et cartes 10-20.](shot:phase1-inter)
+Dessous : les **tracés** ([[＋ Tracé…]]), les **captures** intercritiques (<kbd>Ctrl</kbd>+<kbd>V</kbd>) et les **dérivés** : jeux de sources des pointes ([[Voir en 3D]]), calculs gardés, analyses des tracés (un clic ouvre le tracé).
+
+Le **compte rendu de l'intercritique** (rythme de fond, anomalies, épreuves d'activation, cartes 10-20 de synthèse en veille et au sommeil) est dans l'onglet [[Synthèse]].
 
 ## L'EEG de scalp
 
-L'onglet [[Analyses]] reçoit les **tracés** eux-mêmes : EDF, EDF+, BDF, BrainVision, exports Brainquick ou Micromed. [[+ Importer un tracé…]], ou glisser les fichiers sur la carte. Les tracés sont séparés en **Analyses critiques** (tracés avec crise, synthèse des crises) et **Analyses intercritiques** (pointes, sommeil, sources), chacun rangé par jour d'enregistrement ; un long tracé qui contient des crises est rangé avec les crises et signalé dans l'intercritique. Une crise du dossier dont l'heure tombe dans le tracé lui est rattachée d'elle-même.
-
-Un tracé qui contient à la fois des crises et de l'intercritique (une nuit, par exemple) figure dans les deux parties : ses analyses critiques avec les crises, ses analyses intercritiques (pointes, groupes, sources des pointes, sommeil) avec l'intercritique ; ces dernières sont aussi reprises dans l'onglet [[Intercritique]]. Le titre d'un tracé (dans la visionneuse) ou [[⋯]] › [[Informations du tracé…]] sur sa carte ouvre ses informations : titre, nature, vigilance et notes modifiables ; heure de début et de fin, durée, blocs et coupures, voies, fichiers et avertissements de lecture en entier.
+Les **tracés** eux-mêmes (EDF, EDF+, BDF, BrainVision, exports Brainquick ou Micromed) s'importent de l'onglet [[Crises]] ou de l'onglet [[Intercritique]] ([[＋ Tracé…]]), ou de l'onglet [[Quantifications]] d'une crise. Une crise du dossier dont l'heure tombe dans le tracé lui est rattachée d'elle-même. Un tracé s'ouvre de sa ligne dans ces onglets, à côté de la 3D depuis une crise, ou depuis sa période intercritique. Le titre d'un tracé (dans la visionneuse) ou [[⋯]] › [[Informations du tracé…]] ouvre ses informations : titre, nature, vigilance et notes modifiables ; heure de début et de fin, durée, blocs et coupures, voies, fichiers et avertissements de lecture.
 
 Sous chaque tracé apparaissent ses post-traitements : pointes et groupes, hypnogramme, imagerie de source, captures de pages.
 
@@ -178,7 +175,12 @@ L'onglet [[Sommeil]] propose un **hypnogramme** automatique (veille, N1, N2, N3,
 
 ## La synthèse de la phase 1
 
-L'onglet [[Synthèse]] réunit toutes les crises : latéralisation et régions d'origine candidates **en consensus** (les crises habituelles comptent double), tableau de comparaison des crises signe par signe, hypothèses récurrentes, et une vue 3D des régions candidates et des réseaux.
+L'onglet [[Synthèse]] commence par deux colonnes :
+
+- **à gauche, l'intercritique** : une fiche **par foyer**, avec sa carte en veille et au sommeil, et une tête « tous les foyers » (une couleur par foyer), faites sur les périodes représentatives (★), sinon sur toutes — la ligne du dessus dit sur quoi ; puis les périodes dans l'ordre du séjour, et le compte rendu : rythme de fond et anomalies (phrases types [[phrases ▾]] ; [[proposer ▾]] offre une phrase par foyer ou le texte d'une période représentative, rien n'est écrit sans votre choix), épreuves d'activation (SLI, hyperpnée, autres) ;
+- **à droite, les crises** : une fiche **par type** (nombre de crises, vigilance, cartes du début, du corps de crise et du lent post-critique), sur les crises représentatives, sinon sur toutes ; puis les crises dans l'ordre chronologique. Puis l'**EEG critique** et **post-critique** ([[proposer ▾]] : une phrase par type ou le texte d'une crise représentative) et les événements enregistrés. Les cartes 10-20 du compte rendu d'avant ne s'affichent plus : le staff et les rapports lisent les cartes des foyers et des crises représentatives. Quand une crise reçoit un type déjà utilisé, ses cartes vides reprennent celles de la première crise de ce type et ses textes vides disent « Idem crise du … ». Une capture se marque représentative par son ☆ / ★, dans l'onglet Intercritique ou Crises comme dans sa fenêtre ; elle ne compte que pour cette exploration.
+
+Dessous, l'onglet réunit toutes les crises : latéralisation et régions d'origine candidates **en consensus** (les crises habituelles comptent double), tableau de comparaison des crises signe par signe, hypothèses récurrentes, et une vue 3D des régions candidates et des réseaux.
 
 ![La synthèse : consensus des crises et comparaison signe par signe.](shot:phase1-synthese)
 

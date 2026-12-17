@@ -1,0 +1,1619 @@
+/* EpiScope — styles/imagerie.css : imagerie : coupes, images, recalages, volumes, anatomies, segmentation.
+   Rangé par domaine (refonte, étape 5) : une règle va dans la feuille du domaine du module qui pose ses classes
+   (carte des domaines : tools/tests/test_map.py). Ordre des feuilles : index.html. */
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 0;
+}
+.transport .tcur {
+  font-family: var(--mono);
+  color: var(--accent);
+  min-width: 60px;
+}
+.transport .hint {
+  margin-left: auto;
+}
+.an-sum {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.an-sum b {
+  font-variant-numeric: tabular-nums;
+}
+/* v4.19 : méthode de segmentation, comparer et choisir */
+.an-meth {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0;
+}
+.an-meth label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.an-meth select {
+  flex: 1;
+  min-width: 0;
+}
+.an-other {
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.sc-card {
+  width: min(1180px, 96vw);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+}
+.sc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sc-rng {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.sc-rng input[type='range'] {
+  width: 96px;
+}
+.sc-rng span {
+  font-variant-numeric: tabular-nums;
+  min-width: 46px;
+  color: var(--muted);
+}
+.sc-grid {
+  overflow: auto;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(540px, 1fr));
+  gap: 10px;
+}
+.sc-cand {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  background: var(--bg2);
+}
+.sc-cand.cur {
+  box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.sc-cand .sc-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sc-views {
+  display: flex;
+  gap: 4px;
+}
+.sc-views canvas {
+  width: 170px;
+  height: 170px;
+  background: #000;
+  border-radius: 4px;
+  image-rendering: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 1;
+  height: auto;
+}
+.sc-ok {
+  color: var(--ok);
+  font-size: 12px;
+}
+.sc-ko {
+  color: light-dark(#754107, #f0a35e);
+  font-size: 12px;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.sc-foot {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+td.vz {
+  color: var(--faint);
+}
+.arg {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 3px 0;
+}
+.arg input {
+  flex: 1;
+}
+.arg b {
+  cursor: pointer;
+  color: var(--faint);
+  font-weight: 400;
+} /* EpiScope — styles/imaging.css : imagerie : coupes, post-traitements (extrait de app.css v4.21, ordre conservé) */
+/* =====================================================================  imagerie */
+
+@media (max-width: 1100px) {
+}
+.im-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 8px;
+  margin-bottom: 7px;
+}
+.im-item.sel {
+  border-color: var(--accent2);
+  background: color-mix(in srgb, var(--accent2) 5%, transparent);
+}
+.im-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.im-f {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0;
+  flex-wrap: wrap;
+}
+.im-f select,
+.im-f input {
+  font-size: 12px;
+  padding: 2px 4px;
+}
+.im-m {
+  font-size: 11px;
+}
+.im-view {
+  padding: 6px;
+}
+.sl-pane {
+  position: relative;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 0;
+}
+.sl-pane:first-child {
+  grid-row: 1 / span 2;
+}
+.sv-slices.tall {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 3fr 2fr;
+}
+.sv-slices.tall .sl-pane:first-child {
+  grid-row: auto;
+  grid-column: 1 / span 2;
+}
+.sv-slices.has-max .sl-pane:not(.max) {
+  display: none;
+}
+.sv-slices.has-max .sl-pane.max {
+  grid-row: 1 / -1;
+  grid-column: 1 / -1;
+}
+.sv-slices.mode-wl .sl-pane canvas {
+  cursor: ns-resize;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='8' fill='%23000' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M11 3a8 8 0 0 1 0 16z' fill='%23fff'/%3E%3C/svg%3E")
+      11 11,
+    ns-resize;
+}
+.sv-slices.mode-pan .sl-pane canvas {
+  cursor: grab;
+}
+.sv-slices.oblique .sl-pane {
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 74, 0.35);
+}
+.sl-max {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+  background: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.55));
+  border: 1px solid color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--text);
+  border-radius: 6px;
+  opacity: 0.55;
+}
+.sl-max:hover {
+  opacity: 1;
+}
+.sl-inset {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 3;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 207, 74, 0.35);
+  box-shadow: 0 6px 20px light-dark(rgba(16, 30, 50, 0.175), rgba(0, 0, 0, 0.5));
+  cursor: pointer;
+}
+/* important : la taille de l'encart est posée par le code (style en ligne) ; réduit, il prend celle-ci */
+.sl-inset.small {
+  width: 44px !important;
+  height: 36px !important;
+  opacity: 0.7;
+}
+/* panneau de coupes (écran Imagerie et volet de la vue des crises) */
+.ip-host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 2px 2px 6px;
+  font-size: 12px;
+}
+.ip-bar .mini-btn {
+  margin-left: 0;
+}
+.ip-bar .mini-btn.on {
+  border-color: light-dark(#9c7c1f, #ffcf4a);
+  color: light-dark(#614d00, #ffe7a0);
+}
+.ip-bar .seg button {
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 16px;
+}
+.wl-ic {
+  vertical-align: -2px;
+}
+.ip-bar .seg button.on {
+  background: color-mix(in srgb, var(--accent2) 20%, transparent);
+  border-color: var(--accent2);
+  color: var(--text-hi);
+}
+.ip-bar select {
+  font-size: 12px;
+  padding: 2px 4px;
+  max-width: 170px;
+}
+.ip-elec {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 207, 74, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 207, 74, 0.07);
+}
+.ip-elec b {
+  color: light-dark(#614d00, #ffe7a0);
+}
+.ip-slices {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.im-view .ip-slices {
+  height: calc(100vh - var(--top-h, 50px) - 150px);
+  min-height: 420px;
+  flex: none;
+}
+.ipl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ipl-row .nm {
+  flex: 1;
+  min-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ipl-row select {
+  font-size: 11.5px;
+  padding: 1px 3px;
+}
+.ipl-row .op {
+  width: 70px;
+}
+.ipl-row .lop {
+  width: 120px;
+}
+.ipl-row .mini-btn {
+  margin-left: 0;
+  padding: 0 5px;
+}
+.ipl-row .x {
+  cursor: pointer;
+  color: var(--faint);
+}
+.ipl-row .x:hover {
+  color: var(--danger);
+}
+.ipl-row.base b {
+  min-width: 34px;
+}
+.ipl-row .ipl-base {
+  flex: 1;
+}
+.ipl-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ipl-radio input {
+  margin: 0;
+}
+/* volet « Coupes IRM » de la vue des crises */
+.view-split {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.slice-dock {
+  width: 40%;
+  min-width: 280px;
+  max-width: 72%;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px 6px;
+  background: var(--bg0);
+  border-left: 1px solid var(--line);
+}
+.slice-dock .ip-bar {
+  font-size: 11.5px;
+}
+.sl-pane canvas {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.sl-lab {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 11px;
+  color: color-mix(in srgb, var(--tint) 65%, transparent);
+  pointer-events: none;
+}
+.sl-info {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  font: 11px var(--mono);
+  color: light-dark(#196d59, #cfe);
+  background: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.55));
+  padding: 2px 6px;
+  border-radius: 6px;
+  pointer-events: none;
+  max-width: 60%;
+}
+.job-bar {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 360px;
+}
+.job .jp {
+  height: 5px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.job .jp i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent2);
+  transition: width 0.3s;
+}
+.job.ok .jp i {
+  background: var(--ok);
+}
+.job.err .jp i {
+  background: var(--danger);
+  width: 100%;
+}
+.loc-sl.ip-host > .ip-slices {
+  flex: 1;
+}
+/* ---------- ROI annotées (coupes) */
+.ip-rois {
+  min-width: 560px;
+  max-width: 640px;
+}
+.roi-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(120px, 1fr) auto auto auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.roi-row .nt {
+  grid-column: 3 / -1;
+  font-size: 12px;
+}
+.roi-row .lb {
+  min-width: 0;
+}
+.roi-k {
+  font-size: 15px;
+  color: var(--muted);
+}
+.roi-cols {
+  display: flex;
+  gap: 3px;
+}
+.roi-cols button {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.roi-cols button.on {
+  border-color: #fff;
+}
+.roi-row label.small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.roi-row input[type='range'] {
+  width: 70px;
+}
+.ip-more {
+  min-width: 360px;
+}
+.ip-pairnav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ip-pairnav .ip-pair {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  min-width: 64px;
+  text-align: center;
+}
+
+/* ---- v4.4 : coupe de la grande fenêtre, contours anatomiques ---- */
+.sl-main {
+  position: absolute;
+  right: 40px;
+  bottom: 6px;
+  z-index: 2;
+  display: inline-flex;
+  border: 1px solid color-mix(in srgb, var(--tint) 18%, transparent);
+  border-radius: 6px;
+  overflow: hidden;
+  background: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.55));
+}
+.sl-main button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  line-height: 20px;
+  padding: 0 6px;
+  opacity: 0.8;
+}
+.sl-main button + button {
+  border-left: 1px solid color-mix(in srgb, var(--tint) 12%, transparent);
+}
+.sl-main button.on {
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--text-hi);
+  opacity: 1;
+}
+.sv-slices.oblique .sl-main,
+.sv-slices.has-max .sl-pane:not(:first-child) .sl-main {
+  display: none;
+}
+.ip-contours {
+  display: inline-flex;
+  gap: 4px;
+}
+.ct-sw {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.ip-quick button {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+.ip-quick {
+  margin-right: 4px;
+}
+.modal-card.pvc-tab {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+.pvc-tab .pvc-grid {
+  display: block;
+  flex: 1 1 auto;
+  overflow: auto;
+  max-height: none;
+  min-height: 0;
+}
+.pvc-tis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.pvc-chip {
+  font-size: 12px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.im-pipe .seg {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.im-pipe .seg button.on {
+  background: var(--accent);
+  color: #1a1205;
+  border-color: var(--accent);
+}
+.im-der-row {
+  flex-wrap: wrap;
+}
+.im-der-row .muted.small {
+  flex: 1 1 160px;
+}
+.ip-bar .ip-home {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+}
+.ip-bar .ip-home svg {
+  display: block;
+}
+.ie-tab tr.exc td {
+  color: var(--faint);
+}
+.ie-tab tr.exc td.nm {
+  text-decoration: line-through;
+}
+.pp-sec:empty {
+  display: none;
+}
+.pp-sec {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.im-der-row.cm-row {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.im-der-row.cm-row .cm-info {
+  flex: 1 1 100%;
+}
+.ip-rois .roi-row select.les {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+}
+
+/* v4.21 : écran Imagerie en trois colonnes (images par catégories | coupes | post-traitements repliables) */
+.im-grid3 {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) 1fr minmax(300px, 360px);
+  gap: 14px;
+  align-items: start;
+}
+.im-grid3.right-collapsed {
+  grid-template-columns: minmax(300px, 360px) 1fr 34px;
+}
+.im-grid3 .im-right {
+  position: relative;
+  min-width: 0;
+}
+.im-rtoggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg2);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.im-rtoggle:hover {
+  color: var(--text);
+}
+.im-grid3.right-collapsed .im-rtoggle {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  height: 160px;
+  width: 34px;
+  padding: 8px 4px;
+  justify-content: flex-end;
+}
+.im-grid3.right-collapsed .im-rbody {
+  display: none;
+}
+.im-images {
+  border: 1px solid var(--accent2);
+  box-shadow: 0 0 0 1px rgba(76, 201, 240, 0.12) inset;
+}
+details.im-cat {
+  border-top: 1px solid var(--line);
+  padding: 2px 0 4px;
+}
+details.im-cat:first-child {
+  border-top: none;
+}
+details.im-cat > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 6px 2px;
+  font-size: 13px;
+  list-style: none;
+}
+details.im-cat > summary::-webkit-details-marker {
+  display: none;
+}
+details.im-cat > summary::before {
+  content: '▸';
+  color: var(--muted);
+  font-size: 11px;
+  width: 10px;
+}
+details.im-cat[open] > summary::before {
+  content: '▾';
+}
+details.im-cat > summary .badge {
+  margin-left: auto;
+}
+details.im-cat .im-item {
+  margin-left: 10px;
+}
+@media (max-width: 1250px) {
+  .im-grid3 {
+    grid-template-columns: minmax(280px, 330px) 1fr;
+  }
+  .im-grid3 .im-right {
+    grid-column: 1 / -1;
+  }
+  .im-grid3.right-collapsed .im-rtoggle {
+    writing-mode: horizontal-tb;
+    transform: none;
+    height: auto;
+    width: 100%;
+  }
+}
+/* repères et ajustement du recalage */
+.lmk-panel,
+.adj-panel {
+  min-width: 420px;
+}
+.im-rbody .lmk-panel,
+.im-rbody .adj-panel {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.lmk-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.lmk-tab th {
+  text-align: left;
+  color: var(--faint);
+  font-weight: 500;
+  padding: 2px 4px;
+}
+.lmk-tab td {
+  padding: 3px 4px;
+}
+.lmk-sw {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  border: 1px solid light-dark(rgba(20, 35, 55, 0.36), rgba(0, 0, 0, 0.6));
+}
+.lmk-pk.ok {
+  color: var(--ok);
+}
+.lmk-show .seg button {
+  font-size: 12px;
+}
+.adj-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 6px;
+  font-size: 11.5px;
+}
+.adj-row label i {
+  font-style: normal;
+  color: var(--faint);
+}
+.adj-row input {
+  width: 62px;
+  font-size: 12px;
+  padding: 2px 4px;
+}
+.cell-panel .row.adj-row {
+  grid-template-columns: 82px 1fr;
+}
+.im-rbody .adj-panel .row {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.im-rbody .adj-panel .adj-row > span,
+.im-rbody .adj-panel .row > span {
+  font-weight: 500;
+  color: var(--text, var(--text));
+}
+.adj-u {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.im-rbody .adj-row label {
+  margin-right: 4px;
+}
+.im-rbody .adj-row input {
+  width: 54px;
+}
+.im-rbody .adj-panel .mini-btn {
+  margin-right: 4px;
+}
+.im-rbody .adj-panel .btnrow,
+.im-rbody .lmk-panel .btnrow {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sv-slices.with-handles canvas {
+  cursor: default;
+}
+#toast .tlink {
+  color: var(--accent2);
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: 6px;
+}
+.modal-card.wide.dcm-card {
+  height: auto;
+  max-height: 88vh;
+}
+.dcm-card .help {
+  overflow: auto;
+}
+.dcm-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.dcm-tab th {
+  text-align: left;
+  color: var(--faint);
+  font-weight: 500;
+  padding: 4px 6px;
+}
+.dcm-tab td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.dcm-tab tr.off td {
+  opacity: 0.5;
+}
+.dcm-tab td.warn {
+  color: light-dark(#6b4807, #ffcf8a);
+  max-width: 220px;
+}
+.dcm-tab select,
+.dcm-tab input {
+  font-size: 12px;
+  padding: 2px 4px;
+}
+.ipl-mip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.ipl-mip select {
+  font-size: 11px;
+  padding: 1px 3px;
+}
+.im-rbody .im-tool {
+  position: static;
+  margin: 0 0 8px;
+  border: 1px solid var(--accent, light-dark(#4083cb, #6fb3ff));
+  border-radius: 8px;
+  box-shadow: none;
+  max-width: none;
+}
+.im-rbody .im-tool .ctx-head {
+  font-weight: 600;
+}
+
+/* ---------- frise : l'aide en infobulle (« ? ») plutôt qu'en phrase permanente */
+.transport .hint.tl-help {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: help;
+  color: var(--muted);
+}
+/* imagerie : images repliables (titre sur une ligne), alerte de recalage levée d'un clic */
+.im-item {
+  padding: 4px 6px;
+  margin-bottom: 4px;
+}
+.im-item.open {
+  padding: 6px 8px 8px;
+}
+.im-h {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.im-h > b {
+  white-space: nowrap;
+}
+.im-h > .muted {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-size: 12px;
+}
+.im-h .badge {
+  white-space: nowrap;
+  font-size: 10.5px;
+  padding: 0 6px;
+  flex: none;
+}
+.im-h .badge[data-a='chk'] {
+  cursor: pointer;
+}
+.im-fold {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 0 2px;
+  font-size: 12px;
+  width: 16px;
+  flex: none;
+}
+.im-item .im-m {
+  overflow-wrap: anywhere;
+}
+.ipm-sec {
+  border-top: 1px solid var(--line);
+  padding: 6px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ipm-sec:first-of-type {
+  border-top: 0;
+}
+.ipm-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cell-panel.ip-opts {
+  width: 340px;
+}
+.ip-opts .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+.ipl-foot {
+  margin-top: 6px;
+}
+/* outil AC-PC */
+.ip-host {
+  position: relative;
+}
+.acpc-tool {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: light-dark(rgba(255, 255, 255, 0.96), rgba(16, 20, 27, 0.94));
+  border: 1px solid var(--accent2);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.acpc-tool .mini-btn {
+  margin: 0;
+}
+
+/* ---- calques supplémentaires (Multimodalité) */
+.ip-multi .xlr-row {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.pr-tl-leg b.ii {
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+  background: #9ab7d8;
+  border: 1px solid #5d84b0;
+}
+
+/* versions de recalage d'une image (étapes) */
+.im-pipe .rv-grp {
+  display: inline-flex;
+  gap: 0;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 1px;
+}
+.im-pipe button.rv.act {
+  font-weight: 700;
+}
+.im-pipe .rv-on {
+  color: #2e9a57;
+  font-style: normal;
+  font-size: 0.8em;
+}
+.im-pipe .rv-ok {
+  color: #2e9a57;
+  font-style: normal;
+}
+.im-pipe button.rv.oth {
+  opacity: 0.6;
+  text-decoration: line-through dotted;
+}
+.rv-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 2px;
+  flex-wrap: wrap;
+}
+
+/* volumes */
+.vol-list {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+}
+.vol-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.vol-row.act {
+  border-color: var(--accent, #4a8fe0);
+}
+.vol-t {
+  min-width: 0;
+}
+.vol-t .muted {
+  white-space: normal;
+}
+.vol-sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  flex: none;
+  vertical-align: -1px;
+}
+.vol-ok {
+  color: #2e9a57;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+/* pinceau 3D et contrôle du MNI (fenêtres) */
+.vb-dlg {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  background: rgba(8, 10, 14, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vb-card {
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  padding: 12px 14px;
+  width: min(1180px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  display: grid;
+  gap: 8px;
+}
+.vb-head,
+.vb-tools,
+.vb-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.vb-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vb-views.mq3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.vb-view {
+  display: grid;
+  gap: 4px;
+}
+.vb-vh {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.vb-view canvas {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  background: #000;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+  display: block;
+}
+.vb-name {
+  min-width: 200px;
+}
+.im-pipe .seg {
+  flex-wrap: wrap;
+}
+.im-pipe .rv-grp {
+  flex-wrap: wrap;
+}
+.im-grid3 {
+  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) minmax(360px, 440px);
+}
+.im-grid3.right-collapsed {
+  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) 34px;
+}
+.im-rbody {
+  position: sticky;
+  top: 8px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding-right: 2px;
+}
+.im-tabs {
+  display: flex;
+  width: 100%;
+  margin-bottom: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.im-tabs button {
+  flex: 1;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 4px;
+}
+.im-rbody .card-h {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.im-rbody .card-h > .muted {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-weight: 400;
+}
+.im-rbody .card {
+  overflow-wrap: anywhere;
+}
+.im-rbody .btnrow {
+  flex-wrap: wrap;
+}
+.im-rbody select {
+  max-width: 100%;
+}
+@media (max-width: 1250px) {
+  .im-grid3 {
+    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+  }
+  .im-rbody {
+    position: static;
+    max-height: none;
+  }
+}
+.vb-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.vb-head .muted {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vb-views {
+  align-items: start;
+}
+.mq-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.mq-sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--line2);
+}
+.mq-sw.p {
+  background: #9a9a9a;
+}
+.mq-sw.t {
+  background: #d9a050;
+  margin-left: 6px;
+}
+.vb-card .seg button:not(.on) {
+  color: var(--text);
+}
+/* pinceau 3D dans un panneau de coupes complet (v3.6.0) */
+.vb-dlg.vb2 .vb-card {
+  width: 96vw;
+  max-width: none;
+  height: 92vh;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 12px;
+}
+.vb2 .vb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.vb2 .vb-ip {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vb2 .vb-ip > .ip-slices {
+  flex: 1;
+  min-height: 0;
+}
+.vb2 .vb-side {
+  width: 270px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: auto;
+  padding: 2px 2px 2px 8px;
+  border-left: 1px solid var(--line2);
+}
+.vb2 .vb-grp {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.vb2 .vb-target {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.vb2 .vb-st {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.06));
+}
+.vb2 .vb-save {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.vb2 .vb-save input,
+.vb2 .vb-save select {
+  width: 100%;
+}
+.vb2 .vb-help {
+  margin-top: auto;
+  line-height: 1.45;
+}
+.sv-slices.mode-paint canvas {
+  touch-action: none;
+}
+/* couleur et opacité des volumes ; en-tête de la carte « Volumes » */
+button.vol-sw {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.vol-pop {
+  position: fixed;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3);
+  min-width: 210px;
+}
+.vol-pop .roi-cols button {
+  width: 18px;
+  height: 18px;
+}
+.vol-pop input[type='range'] {
+  width: 110px;
+  vertical-align: middle;
+}
+.card-h.vol-h {
+  flex-wrap: nowrap;
+}
+.vol-hint {
+  margin: -2px 0 6px;
+}
+/* fenêtre du pinceau ouverte : menus de la barre d'outils des coupes (Calques, Multimodalité, réglages), fenêtres qu'ils
+   ouvrent, notifications et barre des calculs passent au-dessus (sinon cachés derrière, au bord droit) */
+body:has(.vb-dlg) :is(.ctx-menu, .modal, .sv-notice, .job-bar) {
+  z-index: 8100;
+}
+body:has(.vb-dlg) .toast {
+  z-index: 8200;
+}
+/* 4.0 — correction de la segmentation sur les coupes (seg_edit.js) ; aimant du pinceau 3D */
+.se-dlg .se-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 10px;
+}
+.se-dlg .se-panes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+  min-height: 0;
+}
+.se-dlg .se-pane {
+  position: relative;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+  color-scheme: dark;
+  color: var(--text);
+}
+.se-dlg .se-pane canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.se-dlg .se-cap {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  font-size: 11px;
+  color: #ddd;
+  text-shadow: 0 0 3px #000;
+  pointer-events: none;
+}
+.se-dlg .se-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  min-height: 0;
+}
+.se-dlg .se-cur {
+  width: 170px;
+}
+.se-dlg .se-min {
+  width: 70px;
+}
+.se-dlg .se-sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  vertical-align: middle;
+}
+.vb-mag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vb-mag[hidden] {
+  display: none;
+}
+.an-excl {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+.an-excl .btnrow {
+  margin-top: 4px;
+}
+@media (max-width: 1100px) {
+  .se-dlg .se-body {
+    grid-template-columns: 1fr;
+  }
+  .se-dlg .se-panes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.vb-dlg .vb-tool {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.se-dlg .se-side .seg {
+  flex-wrap: wrap;
+}
+.se-dlg label.se-chk {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.se-dlg label.se-chk input {
+  flex: none;
+  margin-top: 3px;
+}
+/* poste de travail : « Calques ▾ » et « Multimodalité ▾ » du volet des coupes sont dans le tiroir « Affichage » (son pied ouvre leurs réglages détaillés) */
+body.v4bar #sliceDock .ip-bar [data-a='layers'],
+body.v4bar #sliceDock .ip-bar [data-a='multi'] {
+  display: none;
+}
+
+/* ---- lot 5c : images par temps d'imagerie (images_board.js) ---- */
+/* écran Imagerie — une seule liste d'images, rangée par temps (le plus récent en haut) ou par type */
+.im-images .card-h .im-group button {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+details.im-cat.im-time > summary {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+details.im-cat.im-time > summary .im-tsub {
+  white-space: normal;
+}
+/* ligne d'une image : rien ne sort de la carte, même dans une colonne très étroite — le nom cède en dernier, après le moment */
+.im-images .im-item .im-h {
+  gap: 5px;
+}
+.im-images .im-item .im-h > b {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.im-images .im-item .im-h .im-sub {
+  flex: 0 10 auto;
+}
+.im-images .im-item .im-h .mini-btn {
+  flex: none;
+  padding-left: 7px;
+  padding-right: 7px;
+}
+.im-cat .im-grow {
+  font-size: 11px;
+  cursor: help;
+}
+.im-item .im-h .im-link {
+  flex: none;
+}
+.im-item .im-h .im-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.im-f .im-name {
+  flex: 1 1 120px;
+  min-width: 90px;
+  max-width: 220px;
+}
+html.dense .transport {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+/* ligne v4 — bibliothèque d'anatomies (anat_library.js) */
+.anl {
+  margin: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.anl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.anl-row.on {
+  border-color: var(--accent);
+}
+.anl-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.anl-main {
+  flex: 1;
+  min-width: 0;
+}
+.anl-main > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.anl-row .chip.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.anl-eye.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.anl-foot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.anl-foot select {
+  max-width: 60%;
+}
+/* retour du 15 déc. : nouvelle segmentation en trois choix (T1, régions lésionnelles, méthode) */
+.an-new .an-step {
+  margin: 8px 0;
+}
+.an-step-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.an-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent, #1f4e8c);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.an-exl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.an-det summary {
+  cursor: pointer;
+}
+
+/* retours du 15 déc. (soir) : 3D de l'anatomie en service à côté des coupes de l'écran Imagerie (volet de loc3d.js) */
+.im-main3d {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+.im-main3d > .im-sl {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.im-main3d > .im-3d {
+  height: calc(100vh - var(--top-h, 50px) - 110px);
+  min-height: 420px;
+}

@@ -275,7 +275,7 @@ La boucle de rendu ne redessine que si quelque chose a changé : retour d'`Orbit
 
 ### 10.7 Tests
 
-`tools/tests/test_flow_v3.py` rejoue le parcours comme un utilisateur : patient, histoire clinique, bilans, trois crises de phase 1, capture collée (évènement `paste` synthétique) et annotée, staff (question, hypothèse du modèle, décision SEEG, capture), présentation (plan, aucun champ d'édition, défilement au clavier, vues de la décision, « Revoir » puis retour), puis T1 et scanner synthétiques (`make_synth_ct.py`), import CSV de la planification (repère détecté, trajectoires appliquées), localisation (détection, correspondance, vérification une à une), crise SEEG (plots de début), stimulation (paire soulignée dans la coupe), thermocoagulation, rapport SEEG, staff après SEEG présenté, et suppression du patient. Les tests v2 ont été adaptés à la navigation par le parcours. v4.20 : 208 contrôles, dont seuils EZ / PZ de l'EI et cEI 0,6, temporalité de l'empreinte et des EM, empreinte connectivité (jeu peint par région), clic sur la frise des acquisitions, ajout et retrait d'un point sur la courbe de poids.
+`tools/tests/test_flow_v3.py` (retiré le 12 décembre 2026, ligne v4) rejouait le parcours d'avant la v4 comme un utilisateur ; son écran de saisie et ses onglets n'existent plus. Sa partie « scanner → électrodes » est reprise par `tools/tests/test_ct_ui.py` (T1 et scanner fantômes) ; le reste est couvert par les tests de la ligne v4 (`docs/A_FAIRE.md`, section 4). Texte d'origine dans l'historique Git.
 
 ## 11. Détails cliniques, imagerie et comptes rendus (v4)
 

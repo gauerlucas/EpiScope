@@ -14,6 +14,10 @@ lead: De la planification au rapport : schéma d'implantation, électrodes réel
     - **Les onglets suivent l'ordre du travail** : Vue d'ensemble (dates, frise des tracés et des crises, comme en [phase 1](20-phase1.md#vue-densemble)) · 1 Planification · 2 Localisation · 3 Intercritique · 4 Crises · 5 Analyses (critiques, puis intercritiques) · 6 Stimulations · 7 Thermocoagulations · 8 Galerie · 9 Rapport SEEG.
     - **Rien n'est obligatoire** : on peut ne saisir que les stimulations, ou seulement le rapport.
 
+## L'onglet Implantation
+
+L'onglet [[Implantation]] se lit de gauche à droite, dans l'ordre du temps. À gauche, le **schéma prévu** : planifiez-le dans EpiScope, importez la planification du robot ou un tableau, ou [[Joindre un schéma (image, PDF)…]] pour un schéma dessiné à la main ou sorti d'un autre logiciel ; il est rangé dans le dossier sous un nom neutre. À droite, le **schéma d'implantation réalisé** : après l'implantation, [[Reconstruire les électrodes depuis le CT post-implantation…]] ouvre la localisation ; une fois les électrodes localisées, le schéma réalisé s'affiche à sa place, avec l'écart prévu / réalisé et les versions de la localisation. Le tableau du dessous compare, électrode par électrode, le prévu et le réalisé. Une seule vue 3D à la fois : ouvrir celle d'un schéma remet l'autre en 2D.
+
 ## Planifier
 
 L'onglet [[Planification]] montre le schéma d'implantation en 3D et sa liste d'électrodes. En tête, l'**état du schéma** (proposé, prévu, réel) et la **couverture des hypothèses** du staff : chaque hypothèse dit si sa zone d'origine est échantillonnée.
@@ -45,30 +49,30 @@ L'onglet [[Intercritique]] rassemble le compte rendu : acquisition, rythme de fo
 
 La carte **Pointage des plots**, en tête de l'onglet, se remplit comme les plots de début d'une crise : choisissez une catégorie — [[Rythme lésionnel]] ou un groupe de pointes ([[+ groupe de pointes]]) — puis cliquez les plots ; un glisser ajoute (ou retire) tous les plots survolés. Un **groupe de pointes** réunit des plots aux pointes synchrones, avec sa fréquence (fréquentes, occasionnelles, rares), la vigilance, le moment (jour, heure, tracé intercritique) et une description ; [[dupliquer]] crée le même groupe pour un autre moment, plus ou moins fréquent selon le jour ou le sommeil. Les **quantifications intercritiques** de l'onglet Analyses (taux de pointes, HFO, détection SpikeNet2…) sont listées dessous : ouvrez un jeu pour voir ou modifier ses valeurs ; [[→ groupe]] reprend ses plots les plus forts (au moins la moitié du maximum). Le rapport SEEG propose la zone lésionnelle électrique et la zone irritative d'après ce pointage.
 
-Dans la grille, toutes les catégories sont superposées (un plot de plusieurs catégories prend leurs couleurs) ; *la catégorie choisie seule* ne colore que la catégorie active, et l'œil d'une catégorie la masque. L'onglet [[Analyses]] reprend ce pointage sous les quantifications intercritiques, en **analyse visuelle** : une ligne pour toutes les catégories superposées, puis une par catégorie ; l'œil l'affiche en 3D et dans les coupes. Le rapport SEEG et la page *Intercritique* du staff montrent la même vue, une couleur par catégorie.
+Dans la grille, toutes les catégories sont superposées (un plot de plusieurs catégories prend leurs couleurs) ; *la catégorie choisie seule* ne colore que la catégorie active, et l'œil d'une catégorie la masque. Le tiroir [[Affichage]] › *Intercritique pointé* montre ce pointage dans la vue 3D et les coupes : toutes les catégories superposées, ou une seule. Le rapport SEEG et la page *Intercritique* du staff montrent la même vue, une couleur par catégorie.
 
 ## Les crises SEEG
 
-Une crise SEEG se décrit comme en phase 1 (sémiologie, frise). L'onglet [[Électrique]], en premier dans le panneau de droite, marque **plot par plot** :
+Une crise SEEG se décrit comme en phase 1 (une crise à la fois, sémiologie, frise). L'onglet [[Analyse visuelle]], en premier dans le panneau de droite, marque **plot par plot** :
 
 - le **début** de la crise, la propagation **précoce** et **tardive** (clics répétés sur les pastilles des plots) ;
 - l'aspect du début (activité rapide de bas voltage, pointes rythmiques, DC-shift…) et une description électrique et clinique.
 
 Les plots marqués apparaissent en 3D et dans les coupes ([[Coupes IRM]] ; case « plots de la crise » de [[Multimodalité ▾]], parcellation « régions des plots de la crise »), et nourrissent la concordance, la proposition des zones du rapport et le staff. [[Affichage ▾]] › *Crise SEEG* colore le cortex et les plots par l'activation du modèle, par les régions des plots marqués, ou ne les colore pas.
 
-L'onglet [[Quantifs]], à côté d'Électrique, montre les jeux de l'onglet Analyses rattachés à la crise ouverte (EI, cEI, PEI, empreinte…) : l'œil les affiche dans la vue active, un jeu ouvert montre ses valeurs (modifiables), et une ligne indique combien de plots marqués « début » figurent parmi ses cinq valeurs les plus fortes.
+L'onglet [[Quantifications]], à côté, réunit le tracé de la crise (rattaché, à rattacher, à choisir ou à importer) et les méthodes de la période critique (EI, cEI, PEI, h², empreinte, EM, sources). [[Ouvrir à côté]] ouvre le tracé à côté de la 3D, avec sa référence, sa disposition, sa page, son gain et ses filtres ; le panneau de la méthode vient dans l'onglet. Les jeux gardés de la crise y sont listés : l'œil les affiche dans la vue active, un jeu ouvert montre ses valeurs (modifiables), et une ligne indique combien de plots marqués « début » figurent parmi ses cinq valeurs les plus fortes.
 
-![Une crise SEEG : l'onglet Électrique, plots de début et de propagation marqués sur les électrodes.](shot:seeg-crise)
+![Une crise SEEG : l'onglet Analyse visuelle, plots de début et de propagation marqués sur les électrodes.](shot:seeg-crise)
 
 ## Analyser les tracés
 
 {refs: ei cei pei h2 grinenko david delphos}
 
-L'onglet [[Analyses]] reçoit les **tracés SEEG** (EDF, BrainVision, exports Brainquick et Micromed, BIDS iEEG) : [[+ Importer un tracé…]]. Les tracés sont rangés en *Crises* et *Intercritique* ; un tracé de crise se lie à sa crise.
+Les **tracés SEEG** (EDF, BrainVision, exports Brainquick et Micromed, BIDS iEEG) s'importent de l'onglet [[Crises]] ou de l'onglet [[Intercritique]] ([[＋ Tracé…]]), où ils se gèrent avec les crises ou les périodes, les vidéos et les dérivés ; un tracé de crise se lie à sa crise (onglet [[Quantifications]] de la crise), un tracé intercritique porte ses plages, une par période.
 
 Les tracés importés sont rangés sous leur nom BIDS (`sub-HFAR0007_ses-seeg1_task-seizure_run-01_ieeg.edf`) avec un titre neutre, comme en phase 1.
 
-[[Ouvrir]] lance la visionneuse : page, gain, filtres, électrodes affichées, heure réelle et frise de navigation comme en [phase 1](@phase1#relire-un-trace), vidéo calée ([Vidéo et tracé](@phase1#video-et-trace)). Deux réglages indépendants organisent les voies :
+[[ouvrir]] (onglets Crises et Intercritique) lance la visionneuse : page, gain, filtres, électrodes affichées, heure réelle et frise de navigation comme en [phase 1](@phase1#relire-un-trace), vidéo calée ([Vidéo et tracé](@phase1#video-et-trace)). Deux réglages indépendants organisent les voies :
 
 - **Référence** : [[Cascade]] (paires de plots voisins sur la même électrode, A’1-A’2, A’2-A’3… ; un plot absent du fichier n'est jamais « ponté », le trou est signalé dans la gouttière), [[Référence]] (référence d'enregistrement du fichier), [[Moyenne]] (moyenne commune des plots), [[Plot ▾]] (un plot de référence choisi, en général en substance blanche : les plots en substance blanche sont proposés en premier, avec leur région et leur amplitude, pour choisir un plot calme).
 - **Disposition** ([[Disposition ▾]]) : par électrode, ou **anatomique** (une bande par région en panachant les électrodes qui échantillonnent la même région), filtre substance grise, dispositions enregistrées pour l'exploration.
@@ -92,9 +96,11 @@ Les méthodes sont décrites dans [Méthodes : SEEG](@m-seeg).
 L'onglet [[Stimulations]] : deux vues 3D et la coupe de l'électrode dans son axe. Pour saisir une stimulation :
 
 1. choisir la **paire** (pastilles de l'électrode, ou clic sur un plot en 3D) ;
-2. le **mode** (train 50 Hz ou chocs 1 Hz, paramètres usuels préremplis) et l'**intensité** (boutons ±) ;
+2. le **mode** (train 50 Hz ou chocs 1 Hz, paramètres usuels préremplis ; durée et largeur en puces, ou tapées) et l'**intensité** : boutons ± et paliers usuels **0,5 · 1 · 2 · 3 mA** (puis 4, 5) ; « pas » passe des paliers à un pas fixe (0,2, 0,5 ou 1 mA), comme le règlent les protocoles des régions sensibles ;
 3. la **réponse** : RAS, fonctionnelle, subjective (avec le signe ; *habituelle* le cas échéant), post-décharge, crise ;
-4. [[Enregistrer]], ou [[Enregistrer, +0,5 mA]] pour la stimulation suivante à la même paire.
+4. [[Enregistrer]], ou *puis* [[→ 2 mA]] (enregistre et passe au palier suivant à la même paire) ou [[→ paire suivante]]. La date et ces boutons restent visibles en bas du formulaire, sans défiler.
+
+Le protocole de la région de la paire tient sur une ligne (titre, intensités maximales, [[Appliquer]]) ; un clic sur la ligne le déplie.
 
 Les réponses s'affichent en pastilles colorées sur les électrodes ; le journal liste toutes les stimulations.
 

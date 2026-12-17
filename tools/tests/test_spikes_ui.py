@@ -65,7 +65,7 @@ with sync_playwright() as p:
     sec = pg.evaluate("""() => [...document.querySelectorAll('.rc-sec')].map(s => ({ h: s.querySelector('.rc-sec-h').textContent, spk: [...s.querySelectorAll('[data-go=esp]')].length }))""")
     check(len(sec) == 2 and sec[0]['spk'] == 0 and sec[1]['spk'] == 1, f'pointes rangées dans « Analyses intercritiques » {sec}')
     pg.evaluate("() => SV.app.go({ stage: 'ex:' + SV.app.dossier.explorations[0].id, view: 'inter' })"); pg.wait_for_timeout(1000)
-    check(pg.evaluate("!!document.querySelector('#p1InterAn .p1-an-r [data-go=esp]')"), 'onglet Intercritique : analyses des pointes reprises')
+    check(pg.evaluate("!!document.querySelector('.lec-an .p1-an-r [data-go=esp]')"), 'onglet Intercritique : analyses des pointes reprises')
     check(not errs, f'aucune erreur : {errs[:3]}')
     b.close()
 print('\nOK pointes intercritiques (interface)' if not fails else f'\n{len(fails)} échec(s)')
