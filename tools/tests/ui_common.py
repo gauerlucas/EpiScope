@@ -1,4 +1,10 @@
 """Petits gestes partagés des tests d'interface (Playwright). Aucune donnée de patient : codes neutres seulement."""
+import atexit
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 
 
 def new_patient(pg, site='TST', timeout=15000):
@@ -23,3 +29,16 @@ def import_images(pg, paths):
     pg.evaluate("""() => { const inp = document.getElementById('fileNifti'); inp.value = '';
       inp.onchange = e => { const F = [...e.target.files]; inp.value = ''; inp.onchange = null; if (F.length) SV.app.importFiles(F); }; }""")
     pg.set_input_files('#fileNifti', paths)
+
+
+def synth_ct(args=None):
+    """T1 et scanner post-implantation fantômes (make_synth_ct.py --fantome, vérité dans truth.json) : chemins donnés
+    en arguments s'ils existent, sinon fabriqués dans un répertoire temporaire retiré à la fin. Renvoie (T1, CT, dossier)."""
+    a = [x for x in (args or []) if os.path.exists(x)]
+    if len(a) >= 2:
+        return a[0], a[1], os.path.dirname(a[0])
+    img = tempfile.mkdtemp(prefix='ct_')
+    atexit.register(shutil.rmtree, img, True)
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run([sys.executable, os.path.join(here, 'make_synth_ct.py'), img, '--fantome'], check=True)
+    return os.path.join(img, 't1.nii.gz'), os.path.join(img, 'ct.nii.gz'), img

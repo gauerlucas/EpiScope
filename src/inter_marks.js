@@ -520,7 +520,7 @@
     'inter_marks'
   );
   // rapport SEEG et diaporama : une vue par hémisphère, chaque catégorie dans sa couleur
-  SV.Hooks.wrap(
+  SV.Ext.around(
     SV.app,
     'seegReport',
     async function (orig, SHOT) {

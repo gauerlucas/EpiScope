@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Panneau de coupes : mode contraste à la souris (sans bouger le curseur), calques, vérification d'électrode (coupes
 alignées sur la trajectoire, plots, encart), volet « Coupes IRM » de la vue des crises.
-Données de test : T1 et scanner synthétiques (gabarit MNI, pas de données de patient)."""
+Données de test : T1 et scanner fantômes (make_synth_ct.py --fantome, pas de données de patient)."""
 import os, json, tempfile, sys
 from playwright.sync_api import sync_playwright
+from ui_common import import_images, new_patient, synth_ct
+T1, CT, _ = synth_ct()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'screenshots'); os.makedirs(OUT, exist_ok=True)
 URL = 'file://' + os.path.join(ROOT, 'dist', 'EpiScope.html')
@@ -12,15 +14,15 @@ def check(cond, msg):
     print(('ok   ' if cond else 'ÉCHEC ') + msg)
     if not cond: fails.append(msg)
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), headless=True, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], viewport={'width': 1600, 'height': 1000})
+    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), headless=True, locale='fr-FR', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], viewport={'width': 1600, 'height': 1000})
     pg = ctx.new_page(); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
     pg.on('dialog', lambda d: d.accept(d.default_value or 'IMG-PANEL') if d.type == 'prompt' else d.accept())
-    pg.goto(URL); pg.wait_for_timeout(2500); pg.click('#pNew'); pg.wait_for_timeout(800)
-    pg.evaluate("()=>{ SV.app.addExplorationUI('seeg'); SV.app.showScreen('imaging'); }"); pg.wait_for_timeout(500)
+    pg.goto(URL); pg.wait_for_timeout(2500); new_patient(pg)
+    pg.evaluate("()=>{ SV.app.edit({ what: 'test : exploration SEEG' }, d => SV.Store.addExploration(d, { kind: 'seeg', start: '2026-06-01' })); SV.app.go({ stage: 'dossier', view: 'imagerie' }); }"); pg.wait_for_timeout(500)
     if pg.locator('.implant-chooser .modal-foot .ok').count(): pg.click('.implant-chooser .modal-foot .ok'); pg.wait_for_timeout(500)
-    pg.evaluate("SV.app.showScreen('imaging')"); pg.wait_for_timeout(300)
-    pg.set_input_files('#fileNifti', ['/tmp/claude-0/data/sub01_T1_3D_20260301.nii.gz', '/tmp/claude-0/data/sub01_CT_postimplant_20260603.nii.gz']); pg.wait_for_timeout(9000)
-    pg.evaluate("()=>{ const d=SV.app.dossier, ct=d.imaging.find(i=>i.modality==='CT'); ct.coreg={T:Array.from(SV.Mat4.identity()), text:'identité (test)'}; SV.app.touch(); return SV.app.renderImaging(); }"); pg.wait_for_timeout(2500)
+    pg.evaluate("SV.app.go({ stage: 'dossier', view: 'imagerie' })"); pg.wait_for_timeout(300)
+    import_images(pg, [T1, CT]); pg.wait_for_function('() => SV.app.dossier.imaging.length >= 2', timeout=600_000); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{ const d=SV.app.dossier, ct=d.imaging.find(i=>i.modality==='CT'); SV.app.edit({ what: 'test : recalage identité' }, () => SV.Store.addRegVersion(d, ct, { T: Array.from(SV.Mat4.identity()), refId: SV.Store.refImaging(d).id, method: 'rapide' })); return SV.app.renderImaging(); }"); pg.wait_for_timeout(2500)
     check(pg.locator('#imPanel .ip-bar .ip-mode button').count() == 3, 'barre : trois modes de souris')
     # ---- mode contraste : glisser change la fenêtre, pas le curseur
     pg.click('#imPanel .ip-mode [data-m=wl]'); pg.wait_for_timeout(200)
@@ -61,7 +63,8 @@ with sync_playwright() as p:
     check(fr['ins'], 'vérification : encart « verre » affiché')
     geo = pg.evaluate("""()=>{ const A=SV.app, E=A.findWorldElectrode(A.ui.slv.elec), S=A.slices, d=[E.entry[0]-E.tip[0],E.entry[1]-E.tip[1],E.entry[2]-E.tip[2]], n=Math.hypot(...d), u=S.frames[0].U, N=S.frames[2].N||[0,0,0];
        return { along: Math.abs((d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/n), transN: Math.abs((d[0]*N[0]+d[1]*N[1]+d[2]*N[2])/n), atContact: Math.hypot(...S.cursor.map((v,i)=>v-E.pts[0][i])) } }""")
-    check(geo['along'] > 0.999 and geo['transN'] > 0.999, f"axe de l’électrode horizontal dans les coupes longitudinales ({geo['along']:.3f}), normal à la transverse")
+    check(geo['along'] > 0.99 and geo['transN'] > 0.99,  # axe des plots détectés sur le scanner fantôme, pas celui du schéma
+          f"axe de l’électrode horizontal dans les coupes longitudinales ({geo['along']:.3f}), normal à la transverse")
     check(geo['atContact'] < 0.01, 'curseur sur le plot 1')
     pg.locator('#imPanel .sv-slices').focus(); pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(400)
     k = pg.evaluate("()=>SV.app.ui.slv.elecK"); txt = pg.locator('#imPanel .ip-k').inner_text()
@@ -88,8 +91,7 @@ with sync_playwright() as p:
     pg.locator('#sliceDock .sv-slices').focus(); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300)
     check(pg.evaluate("()=>SV.app.ui.t") == t0, 'flèches dans le volet : le temps de la crise ne bouge pas')
     pg.wait_for_timeout(1000); pg.screenshot(path=os.path.join(OUT, 'panel_dock.png'))
-    pg.click('#btnPlanOpts'); pg.wait_for_timeout(300); pg.click('.plan-menu [data-a=wl]'); pg.wait_for_timeout(300)   # v4.5 : ◐ dans « Affichage ▾ »
-    check(pg.evaluate("()=>!SV.app.ui.wl3d"), '◐ 3D refusé sans coupes IRM dans la vue (message)')
+    # ◐ de la 3D : dans le tiroir « Affichage » de la ligne v4 (test_drawer_ui.py)
     pg.click("#paneSeg [data-pane='3d']"); pg.wait_for_timeout(500)
     check(pg.evaluate("()=>document.getElementById('sliceDock').hidden && !SV.app.slices"), 'volet refermé')
     ctx.close()

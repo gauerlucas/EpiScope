@@ -434,20 +434,30 @@
   }
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
-  const A = SV.app,
-    s3u = A.stim3dUpdate,
-    s3l = A.stim3dLeave;
-  A.stim3dUpdate = function () {
-    const r = s3u.apply(this, arguments);
-    this.v2Sync();
-    return r;
-  };
-  A.stim3dLeave = function () {
-    const r = s3l.apply(this, arguments);
-    this.v2Sync();
-    return r;
-  };
+  // ---------------------------------------------------------------- extensions (SV.Ext)
+  const A = SV.app;
+  SV.Ext.around(
+    A,
+    'stim3dUpdate',
+    function (next) {
+      const r = next();
+      this.v2Sync();
+      return r;
+    },
+    'view2_ui'
+  );
+
+  SV.Ext.around(
+    A,
+    'stim3dLeave',
+    function (next) {
+      const r = next();
+      this.v2Sync();
+      return r;
+    },
+    'view2_ui'
+  );
+
   SV.Bus.on(
     'workmode:after',
     function () {

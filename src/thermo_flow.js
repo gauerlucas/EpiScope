@@ -140,7 +140,7 @@
       }
     },
     // ---------------------------------------------------------------- onglet
-    renderThermoNew() {
+    renderThermoCore() {
       const box = $('tab-thermo');
       if (!box) return;
       const sg = this.ensureSeeg(),
@@ -554,7 +554,7 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   const A = SV.app;
   SV.Bus.on(
     'workmode:after',
@@ -567,7 +567,6 @@
     },
     'thermo_flow'
   );
-  A.renderThermoCore = A.renderThermoNew;
   SV.Ext.after(A, 'electrodeCheckMarkers', function () {
     this.sliceThermo();
   });

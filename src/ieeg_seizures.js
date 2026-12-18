@@ -228,7 +228,7 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes explicites (SV.Hooks.wrap)
+  // ---------------------------------------------------------------- extensions (SV.Ext.around)
   SV.Ext.after(
     A,
     'ieegOpen',
@@ -239,7 +239,7 @@
     'ieeg_seizures'
   );
   // jeu d'analyse : crise d'origine et libellé
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'ieegSaveSet',
     function (orig, slot, rows, valueOf, meta) {
@@ -267,7 +267,7 @@
     'ieeg_seizures'
   );
   // menu du tracé : nouvelle crise au curseur
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'ieegMenu',
     function (orig, e, p) {
@@ -301,7 +301,7 @@
     'ieeg_seizures'
   );
   // synthèse EImax / cEImax / PEImax : une « crise » par crise marquée dans chaque tracé
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'ieegEIMax',
     function (orig, q0, meth0) {
@@ -327,7 +327,7 @@
   );
   // volet « tracé » des jeux : un identifiant de synthèse « tracé#crise » renvoie au tracé
   if (typeof A.traceRecOf === 'function')
-    SV.Hooks.wrap(
+    SV.Ext.around(
       A,
       'traceRecOf',
       function (orig, q) {

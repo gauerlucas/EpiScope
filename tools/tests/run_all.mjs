@@ -41,6 +41,7 @@ const QUICK = [
   'dev_trajectory',
   'lot1612_dev',
   'procedure_images',
+  'treatment_at',
   'plan_docs',
   'feedback',
   'feedback_edit',

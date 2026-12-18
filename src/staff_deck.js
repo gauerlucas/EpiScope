@@ -1100,7 +1100,7 @@
 
   // liste générée gardée sous presentSlidesRaw ; presentSlides applique la surcouche (toutes les vues : présenter, plan, captures)
   A.presentSlidesRaw = A.presentSlides;
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'presentSlides',
     function (orig, m) {
@@ -1109,7 +1109,7 @@
     'staff_deck'
   );
   // Préparer : carte « Diapositives » après « Captures à montrer »
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'renderStaff',
     function (orig) {
@@ -1129,7 +1129,7 @@
     if (A._pres && A._pres.embed && A.presentEmbedFit) A.presentEmbedFit();
   });
   // présentation : boutons Éditer (staff_edit.js) et Instantané, double-clic sur le titre, capture de chaque page affichée
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'openPresentation',
     function (orig, m) {
@@ -1174,7 +1174,7 @@
     },
     'staff_deck'
   );
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'presentShow',
     async function (orig) {

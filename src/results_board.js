@@ -562,7 +562,7 @@
         'results_board'
       );
   // « Tracés et résultats » d'une exploration, toutes parties : le tableau des résultats en tête
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'recCardsRender',
     function (orig, box, ex, o) {

@@ -363,7 +363,7 @@
       if (!vd.g || vd.g.id !== g.id) {
         const url = await this.galleryMediaURL(g);
         if (!url) {
-          this.toast('Fichier de la vidéo introuvable dans le dossier', 3500);
+          this.toast(this.galleryAbsentText(g), 3500);
           return;
         }
         vd.g = g;
@@ -495,7 +495,7 @@
     },
     'video_sync'
   );
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'ieegPaintOverview',
     function (orig) {
@@ -509,7 +509,7 @@
     },
     'video_sync'
   );
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'ieegDraw',
     function (orig) {
@@ -524,7 +524,7 @@
     'video_sync'
   );
   // crise : vidéo calée qui couvre son début → vidéo et t = 0 trouvés sans réglage
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'videoLinked',
     function (orig, sz) {

@@ -300,7 +300,8 @@
   //                                 rendue autre qu'undefined remplace le résultat (un résultat promesse est attendu) ;
   //   SV.Ext.guard(obj, nom, fn)  : avant ce qui est dessous, fn reçoit les arguments, et true (ou une valeur autre
   //                                 qu'undefined ou false, ou SV.Ext.stop(valeur)) court-circuite ce qui est dessous ;
-  //   SV.Ext.around(obj, nom, fn) : autour de ce qui est dessous ; fn.call(app, suite, ...arguments), suite() le lance.
+  //   SV.Ext.around(obj, nom, fn) : autour de ce qui est dessous ; fn.call(app, suite, ...arguments), suite() le lance
+  //                                 (suite(a, b…) avec d'autres arguments).
   // Chaque couche enveloppe celles inscrites avant elle : c'est exactement l'emboîtement des anciennes greffes (dernier
   // chargé = le plus extérieur), écrit en clair. SV.Ext.report() liste les points et leurs couches ; SV.Hooks.report()
   // ne compte plus que les greffes restantes.
@@ -330,7 +331,15 @@
                 ? g.value
                 : g;
         }
-        if (l.kind === 'around') return l.fn.call(self, () => run(self, args, k - 1), ...args);
+        // suite() relance avec les mêmes arguments, suite(a, b…) avec d'autres (forme des anciennes greffes SV.Hooks.wrap)
+        if (l.kind === 'around')
+          return l.fn.call(
+            self,
+            function () {
+              return run(self, arguments.length ? arguments : args, k - 1);
+            },
+            ...args
+          );
         const step = v => {
           const x = l.fn.call(self, v, ...args);
           return thenable(x) ? x.then(y => (y === undefined ? v : y)) : x === undefined ? v : x;

@@ -111,7 +111,7 @@
   // le bouton « Tracé » d'une crise est toujours là : il ouvre le volet, ou dit ce qui manque. Seul le bouton change :
   // `traceAvailable` et `traceToggle` gardent leur sens pour le diaporama et les rapports (un tracé rattaché, ou rien).
   if (A.traceBtnSync)
-    SV.Hooks.wrap(
+    SV.Ext.around(
       A,
       'traceBtnSync',
       function (orig) {
@@ -147,7 +147,7 @@
   );
   // volet « Tracé » : « ⤢ » = le même tracé en grand, dans la visionneuse ; la fermer ramène à la crise
   if (A.tracePane)
-    SV.Hooks.wrap(
+    SV.Ext.around(
       A,
       'tracePane',
       function (orig) {

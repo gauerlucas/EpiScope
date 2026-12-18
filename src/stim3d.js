@@ -423,7 +423,7 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   const A = SV.app,
     ch0 = A.changed;
   // stimulations et thermocoagulations : même disposition en deux vues ; on la garde en passant de l'une à l'autre

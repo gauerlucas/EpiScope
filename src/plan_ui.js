@@ -552,7 +552,7 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   // planification : ni stimulations, ni thermocoagulations, ni analyses quantifiées dans la 3D (résultats d'une SEEG faite)
   SV.Ext.guard(SV.app, 'refreshMarkers', function () {
     if (this.ui.wm === 'plan' && this.viewer) {
@@ -567,7 +567,6 @@
   const A = SV.app,
     se0 = A.selectElectrode,
     sam0 = A.setAddMode,
-    ig0 = A.implantGhostsUpdate,
     aep0 = A.addElectrodeAtPoint;
   const sync = app => {
     app.planFrameSync();
@@ -589,12 +588,18 @@
       this.planHandlesSync();
       return r;
     };
-  if (ig0)
-    A.implantGhostsUpdate = function () {
-      const r = ig0.apply(this, arguments);
-      this.planFrameSync();
-      return r;
-    };
+  if (A.implantGhostsUpdate)
+    SV.Ext.around(
+      A,
+      'implantGhostsUpdate',
+      function (next) {
+        const r = next();
+        this.planFrameSync();
+        return r;
+      },
+      'plan_ui'
+    );
+
   SV.Ext.after(A, 'sliceMarkers', function () {
     if (this.ui.screen === 'work' && this.ui.wm === 'plan') this.planSliceHandles();
   });

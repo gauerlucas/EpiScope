@@ -568,21 +568,25 @@
   };
   Object.assign(SV.app, M);
   // clic dans les coupes : repères avant les autres usages ; base « native » pendant le pointage
-  const A0 = SV.app,
-    uil0 = A0.updateImagingLayers;
+  const A0 = SV.app;
   SV.Ext.guard(A0, 'onSlicePick', function (p) {
     if (this.ui.lmk && this.coregLandmarkPick(p)) return true;
   });
-  A0.updateImagingLayers = async function () {
-    const r = await uil0.apply(this, arguments);
-    const st = this.ui.slv,
-      S3 = this.slices;
-    if (st && st.baseNative && S3) {
-      const L = S3.layers.find(x => x.id === 'base');
-      if (L && L.T) S3.updateLayer('base', { T: null });
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A0,
+    'updateImagingLayers',
+    async function (next) {
+      const r = await next();
+      const st = this.ui.slv,
+        S3 = this.slices;
+      if (st && st.baseNative && S3) {
+        const L = S3.layers.find(x => x.id === 'base');
+        if (L && L.T) S3.updateLayer('base', { T: null });
+      }
+      return r;
+    },
+    'coreg_ui'
+  );
   // les marqueurs des coupes sont redessinés par d'autres écrans (électrodes…) : en mode repères, ce sont les repères qui restent
   SV.Ext.after(A0, 'sliceMarkers', function () {
     const K = this.ui.lmk;

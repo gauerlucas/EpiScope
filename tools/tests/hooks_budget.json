@@ -1,7 +1,7 @@
 {
-  "_": "Plafond des greffes de méthodes de SV.app (SV.Hooks.report) : vérifié par tools/test_app.py ; on ne le monte jamais, on le baisse quand une méthode devient un point d'extension (SV.Ext, docs/V4.md « Refonte propre, étape 2 »). Avant l'étape 2 : 114 méthodes, 182 greffes. Étape 3 : `touch` = plafond des appels à touch() dans src/ (vérifié par tools/tests/test_lint.mjs), 311 au départ, 5 après l'étape 3 (13 décembre). Étape 5 : `important` = plafond des !important de styles/ (vérifié par test_lint.mjs), 43 au départ, 8 après l'étape 5 (14 décembre), chacun commenté.",
-  "methods": 92,
-  "grafts": 108,
-  "touch": 5,
+  "_": "Plafond des greffes de méthodes de SV.app (SV.Hooks.report) : vérifié par tools/test_app.py ; on ne le monte jamais, on le baisse quand une méthode devient un point d'extension (SV.Ext, docs/V4.md « Refonte propre, étape 2 »). Avant l'étape 2 : 114 méthodes, 182 greffes. Étape 3 : `touch` = plafond des appels à touch() dans src/ (vérifié par tools/tests/test_lint.mjs), 311 au départ, 5 après l'étape 3 (13 décembre). Étape 5 : `important` = plafond des !important de styles/ (vérifié par test_lint.mjs), 43 au départ, 8 après l'étape 5 (14 décembre), chacun commenté. Dette du 17 décembre : toutes les greffes converties en points SV.Ext (0 méthode, 0 greffe), touch() 5 → 1 (fermeture de la visionneuse).",
+  "methods": 0,
+  "grafts": 0,
+  "touch": 1,
   "important": 8
 }

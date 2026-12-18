@@ -19,7 +19,7 @@
       let cur = obj && field ? S.whenOf(obj, field) : S.when(input.value);
       const wrap = document.createElement('span');
       wrap.className = 'dtf' + (time ? ' time' : '') + (o.up ? ' up' : '');
-      wrap.innerHTML = `<input type="text" class="dtf-t" autocomplete="off" spellcheck="false" placeholder="${time ? 'jj/mm/aaaa hh:mm' : 'jj/mm/aaaa'}"><button type="button" class="dtf-e" tabindex="-1">~</button><button type="button" class="dtf-c" tabindex="-1" title="Calendrier">▾</button><input type="date" class="dtf-n" tabindex="-1" aria-hidden="true">${(o.chips || []).length ? `<span class="dtf-chips">${o.chips.map((c, i) => `<button type="button" data-i="${i}" tabindex="-1">${esc(c[0])}</button>`).join('')}</span>` : ''}`;
+      wrap.innerHTML = `<input type="text" class="dtf-t" autocomplete="off" spellcheck="false" placeholder="${time ? 'jj/mm/aaaa hh:mm' : 'jj/mm/aaaa'}"><button type="button" class="dtf-e" tabindex="-1">~</button><button type="button" class="dtf-c" tabindex="-1" title="Ouvrir le calendrier">▾</button><input type="date" class="dtf-n" tabindex="-1" aria-hidden="true">${(o.chips || []).length ? `<span class="dtf-chips">${o.chips.map((c, i) => `<button type="button" data-i="${i}" tabindex="-1">${esc(c[0])}</button>`).join('')}</span>` : ''}`;
       const text = wrap.querySelector('.dtf-t'),
         est = wrap.querySelector('.dtf-e'),
         cal = wrap.querySelector('.dtf-c'),
@@ -42,8 +42,9 @@
         est.classList.toggle('on', e);
         wrap.classList.toggle('est', e);
         est.title = e
-          ? 'Date estimée (« ~ ») : elle ne déclenche pas d’alerte. Cliquer pour la dire connue.'
-          : 'Dire cette date estimée (« ~ »).';
+          ? 'Date approximative (« ~ ») : elle ne déclenche pas d’alerte. Cliquer pour la dire exacte.'
+          : '« ~ » = date approximative : cliquer si la date n’est pas sûre (elle ne déclenchera pas d’alerte).';
+        est.setAttribute('aria-label', e ? 'date approximative' : 'dire la date approximative');
       };
       const commit = w => {
         w = S.when(w);

@@ -2233,6 +2233,25 @@ body.cvideo .plan-only {
 .sr-c-gen {
   margin-bottom: 12px;
 }
+/* audit P32 : traitement à l'admission repris du dossier, en lecture */
+.sr-tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: start;
+  margin: 6px 0;
+}
+.sr-tr .lbl {
+  grid-column: 1 / -1;
+}
+.sr-tr-v {
+  padding: 4px 8px;
+  border-left: 2px solid var(--line2);
+}
+.sr-tr .mini-btn,
+.sr-c-gen label .mini-btn {
+  margin-left: 0;
+}
 .vh-rep.btn {
   padding: 5px 12px;
 }

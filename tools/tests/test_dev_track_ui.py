@@ -21,6 +21,7 @@ EVALS = [('01/2021', '12', 'n', '12', 'n', '12'), ('07/2021', '18', 'n', '17', '
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1500, 'height': 950}, locale='fr-FR').new_page(); errs = []
+    pg.add_init_script("localStorage.setItem('sv_manual_hint','1')")  # carte « Première fois » : elle couvrirait les menus
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: d.accept(d.default_value or 'DEV-TEST') if d.type == 'prompt' else d.accept())
     pg.goto('file://' + os.path.join(ROOT, 'dist', 'EpiScope.html')); pg.wait_for_timeout(2500); new_patient(pg)

@@ -1783,7 +1783,7 @@
         if (!alive()) return;
         view.innerHTML = vu
           ? `<video controls playsinline src="${vu}"${th ? ` poster="${th}"` : ''}></video>`
-          : '<div class="hint">vidéo introuvable dans le dossier</div>';
+          : `<div class="hint">${esc(g.missing || 'vidéo introuvable dans le dossier')}</div>`;
         return;
       }
       const u = await this.galleryComposite(g, 2600);
@@ -1803,7 +1803,7 @@
         if (!alive()) return;
         el.querySelector('.pr-gimg').innerHTML = vu
           ? `<video controls playsinline src="${vu}"${th ? ` poster="${th}"` : ''}></video>`
-          : '<div class="hint">vidéo introuvable dans le dossier</div>';
+          : `<div class="hint">${esc(g.missing || 'vidéo introuvable dans le dossier')}</div>`;
         return;
       }
       const ch = el.querySelector('.pr-gcap .pr-chips');
@@ -2380,17 +2380,26 @@
   Object.assign(SV.app, M);
 
   // ---------------------------------------------------------------- toute navigation ferme la présentation
-  const A = SV.app,
-    go0 = A.go,
-    cd0 = A.closeDossier;
-  A.go = function (loc, o) {
-    if (this._pres && !(loc && loc.view === 'presenter')) this.closePresentation({ go: false });
-    return go0.call(this, loc, o);
-  };
-  A.closeDossier = function () {
-    if (this._pres) this.closePresentation({ go: false });
-    this.clearPresentBack();
-    this._presCache = new Map();
-    return cd0.apply(this, arguments);
-  };
+  const A = SV.app;
+  SV.Ext.around(
+    A,
+    'go',
+    function (next, loc, o) {
+      if (this._pres && !(loc && loc.view === 'presenter')) this.closePresentation({ go: false });
+      return next(loc, o);
+    },
+    'staff_present'
+  );
+
+  SV.Ext.around(
+    A,
+    'closeDossier',
+    function (next) {
+      if (this._pres) this.closePresentation({ go: false });
+      this.clearPresentBack();
+      this._presCache = new Map();
+      return next();
+    },
+    'staff_present'
+  );
 })((window.SV = window.SV || {}));

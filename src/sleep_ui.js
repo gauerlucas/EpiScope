@@ -437,7 +437,7 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   // relecture du sommeil : W / 1 / 2 / 3 / R cotent l'époque affichée ; ← → : époque précédente / suivante ; Ctrl+Z : annuler
   SV.Ext.guard(A, 'ieegKey', function (e) {
     const V = this._iev,

@@ -413,9 +413,9 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- extensions (SV.Hooks.wrap)
+  // ---------------------------------------------------------------- extensions (SV.Ext.around)
   const W = (name, fn) => {
-    if (typeof A[name] === 'function') SV.Hooks.wrap(A, name, fn, 'seizure_panel');
+    if (typeof A[name] === 'function') SV.Ext.around(A, name, fn, 'seizure_panel');
   };
   // onglet « Analyse visuelle » d'une crise de scalp
   W('setTab', function (orig, tab) {

@@ -225,11 +225,22 @@
 
   /** vignette de remplacement d'une vidéo (SVG) : triangle de lecture, et la raison si la vidéo n'est pas dans le dossier */
   const videoPlaceholder = g => {
-    const why = g && g.missing ? 'non incluse' : 'vidéo';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90"><rect width="160" height="90" rx="6" fill="#3a4250"/><path d="M68 28 L96 45 L68 62 Z" fill="#e8ecf2"/><text x="80" y="82" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle" fill="#c9d1dc">${why}</text></svg>`;
+    // vidéo laissée de côté (export anonymisé) : caméra barrée et la raison, pas de triangle de lecture (rien à lire)
+    const body =
+      g && g.missing
+        ? `<g fill="none" stroke="#c9d1dc" stroke-width="3" stroke-linejoin="round"><rect x="58" y="26" width="34" height="26" rx="4"/><path d="M92 34 L104 27 V51 L92 44"/><path d="M54 58 L108 22" stroke-linecap="round"/></g><text x="80" y="74" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle" fill="#e8ecf2">vidéo non incluse</text><text x="80" y="86" font-family="system-ui,sans-serif" font-size="9" text-anchor="middle" fill="#aab3c0">export anonymisé</text>`
+        : '<path d="M68 28 L96 45 L68 62 Z" fill="#e8ecf2"/><text x="80" y="82" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle" fill="#c9d1dc">vidéo</text>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90"><rect width="160" height="90" rx="6" fill="#3a4250"/>${body}</svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   };
+  /** raison affichée quand le fichier d'un élément manque : celle notée à l'export (vidéo laissée de côté par un export
+   *  anonymisé), sinon un fichier absent */
+  const absentText = g =>
+    g && g.missing
+      ? g.missing.charAt(0).toUpperCase() + g.missing.slice(1) + ' : les visages ne sortent pas du dossier d’origine.'
+      : 'Fichier absent du dossier (archive légère ?).';
   const M = {
+    galleryAbsentText: absentText,
     // ================================================================ fichiers
     async galleryBlob(g) {
       if (!g || !g.file) return null;
@@ -242,7 +253,7 @@
     async galleryURL(g) {
       // audit P16 : vidéo sans vignette (export anonymisé : vidéo laissée de côté, ou vignette jamais faite) → pictogramme, pas
       // une image cassée
-      if (isVideo(g)) return (await this.galleryThumbURL(g)) || videoPlaceholder(g); // une vidéo n'est jamais lue en entier en data URL : sa vignette
+      if (isVideo(g)) return (!g.missing && (await this.galleryThumbURL(g))) || videoPlaceholder(g); // une vidéo n'est jamais lue en entier en data URL : sa vignette
       this._galURL = this._galURL || new Map();
       const k = g.id + ':' + (g.rev || 0);
       if (this._galURL.has(k)) return this._galURL.get(k);
@@ -256,8 +267,8 @@
     async galleryThumbURL(g) {
       this._galURL = this._galURL || new Map();
       const k = g.id + ':thumb';
-      if (this._galURL.has(k)) return this._galURL.get(k);
       if (!g.thumb) return null;
+      if (this._galURL.has(k)) return this._galURL.get(k);
       let b = null;
       try {
         b = await L.readFile(this.dossier, g.thumb);
@@ -271,12 +282,15 @@
     },
     /** adresse de lecture d'une vidéo (objet URL, gardé pendant la session) */
     async galleryMediaURL(g) {
+      // clé = élément et fichier : la copie d'un dossier (même identifiant) dont la vidéo n'a pas suivi ne reprend pas
+      // l'adresse de l'original
       this._galObj = this._galObj || new Map();
-      if (this._galObj.has(g.id)) return this._galObj.get(g.id);
+      const k = g.id + '|' + (g.file || '');
+      if (this._galObj.has(k)) return this._galObj.get(k);
       const b = await this.galleryBlob(g);
       if (!b) return null;
       const u = URL.createObjectURL(b instanceof Blob && b.type ? b : new Blob([b], { type: g.mime }));
-      this._galObj.set(g.id, u);
+      this._galObj.set(k, u);
       return u;
     },
     /** vignette (JPEG ~320 px) mise en cache */
@@ -284,7 +298,7 @@
       if (!g) return null;
       // audit P16 : vidéo sans vignette (export anonymisé : vidéo laissée de côté, ou vignette jamais faite) → pictogramme, pas
       // une image cassée
-      if (isVideo(g)) return (await this.galleryThumbURL(g)) || videoPlaceholder(g);
+      if (isVideo(g)) return (!g.missing && (await this.galleryThumbURL(g))) || videoPlaceholder(g);
       this._galThumb = this._galThumb || new Map();
       const k = g.id + ':' + JSON.stringify(g.annotations || []);
       if (this._galThumb.has(k)) return this._galThumb.get(k);
@@ -377,7 +391,7 @@
       const d = this.dossier,
         blob = await L.readFile(d, g.file);
       if (!blob) {
-        this.toast('Fichier absent du dossier');
+        this.toast(absentText(g));
         return false;
       }
       const src = new File([blob], g.name || String(g.file).split('/').pop(), { type: g.mime || '' });
@@ -407,10 +421,12 @@
       await L.writeFile(d, g.file, out);
       if (old !== g.file) await L.removeFile(d, old).catch(e => SV.U.warn('gallery.removeFile', e));
       if (info.thumb) await L.writeFile(d, g.thumb, info.thumb);
-      if (this._galObj && this._galObj.has(g.id)) {
-        URL.revokeObjectURL(this._galObj.get(g.id));
-        this._galObj.delete(g.id);
-      }
+      if (this._galObj)
+        for (const k of [...this._galObj.keys()])
+          if (k.startsWith(g.id + '|')) {
+            URL.revokeObjectURL(this._galObj.get(k));
+            this._galObj.delete(k);
+          }
       if (this._galURL) this._galURL.delete(g.id + ':thumb');
       return true;
     },
@@ -770,7 +786,7 @@
         const sz = szOf(g),
           x = xOf(g),
           vid = isVideo(g);
-        return `<div class="gal-item${sel && sel.has(g.id) ? ' sel' : ''}${vid ? ' video' : ''}" data-gid="${g.id}"><div class="gal-img"><img alt="">${vid ? `<span class="gal-play">▶</span>${g.duration ? `<span class="gal-dur">${fmtDur(g.duration)}</span>` : ''}` : ''}${(g.annotations || []).length ? `<span class="gal-ann" title="${g.annotations.length} annotation${g.annotations.length > 1 ? 's' : ''}">✎ ${g.annotations.length}</span>` : ''}</div><div class="gal-meta"><b title="${esc(g.title)}">${esc(g.title || 'sans titre')}</b><span class="badge t-${esc(modOf(g))}">${esc(V.galleryMod[modOf(g)])}</span>${g.kind ? `<span class="badge k-${esc(g.kind)}">${esc(V.galleryKind[g.kind] || g.kind)}</span>` : ''}${g.vigilance ? `<span class="badge">${esc({ V: 'veille', S: 'sommeil' }[g.vigilance] || g.vigilance)}</span>` : ''}<span class="muted small">${fmtDate(g.date)}${sz ? ' · ' + esc(sz.label) : ''}${x ? ' · bilan ' + esc(V.exam[x.kind] || '') : ''}${group !== 'stage' && exOf(g) && (o.all || o.meeting) ? ' · ' + esc(exOf(g).label) : ''}</span></div>${m ? `<label class="gal-pick"><input type="checkbox"${sel.has(g.id) ? ' checked' : ''}> montrer</label>${slotSel(g)}` : ''}${!m && g.explorationId ? keepBtn(g) : ''}</div>`;
+        return `<div class="gal-item${sel && sel.has(g.id) ? ' sel' : ''}${vid ? ' video' : ''}" data-gid="${g.id}"><div class="gal-img"><img alt="">${vid ? `${g.missing ? '' : '<span class="gal-play">▶</span>'}${g.duration ? `<span class="gal-dur">${fmtDur(g.duration)}</span>` : ''}` : ''}${(g.annotations || []).length ? `<span class="gal-ann" title="${g.annotations.length} annotation${g.annotations.length > 1 ? 's' : ''}">✎ ${g.annotations.length}</span>` : ''}</div><div class="gal-meta"><b title="${esc(g.title)}">${esc(g.title || 'sans titre')}</b><span class="badge t-${esc(modOf(g))}">${esc(V.galleryMod[modOf(g)])}</span>${g.kind ? `<span class="badge k-${esc(g.kind)}">${esc(V.galleryKind[g.kind] || g.kind)}</span>` : ''}${g.vigilance ? `<span class="badge">${esc({ V: 'veille', S: 'sommeil' }[g.vigilance] || g.vigilance)}</span>` : ''}<span class="muted small">${fmtDate(g.date)}${sz ? ' · ' + esc(sz.label) : ''}${x ? ' · bilan ' + esc(V.exam[x.kind] || '') : ''}${group !== 'stage' && exOf(g) && (o.all || o.meeting) ? ' · ' + esc(exOf(g).label) : ''}</span></div>${m ? `<label class="gal-pick"><input type="checkbox"${sel.has(g.id) ? ' checked' : ''}> montrer</label>${slotSel(g)}` : ''}${!m && g.explorationId ? keepBtn(g) : ''}</div>`;
       };
       const kinds = KO.filter(k => k && all.some(g => g.kind === k)),
         mods = MO.filter(k => all.some(g => modOf(g) === k));
@@ -967,11 +983,6 @@
           fn();
           cur.rev = cur.rev || 0;
         });
-      // fin d'un tracé d'annotation à la souris : les positions sont écrites pendant le geste (pointerdown / pointermove), déclarées ici après coup
-      const dragSave = () => {
-        cur.rev = cur.rev || 0;
-        this.touch('gallery', cur.id, cur.title || 'capture');
-      };
       const key = e => {
         if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
           if (e.key === 'Escape') document.activeElement.blur();
@@ -1091,7 +1102,7 @@
             u = await this.galleryMediaURL(cur);
           if (!u) {
             card.querySelector('.gal-stage').innerHTML =
-              '<div class="hint" style="padding:30px">Fichier absent du dossier (archive légère ?).</div>';
+              `<div class="hint" style="padding:30px">${esc(absentText(cur))}</div>`;
             return;
           }
           v.src = u;
@@ -1157,8 +1168,7 @@
           stage = card.querySelector('.gal-stage');
         const u = await this.galleryURL(cur);
         if (!u) {
-          stage.innerHTML =
-            '<div class="hint" style="padding:30px">Fichier absent du dossier (archive légère ?).</div>';
+          stage.innerHTML = `<div class="hint" style="padding:30px">${esc(absentText(cur))}</div>`;
           return;
         }
         img = await loadImg(u);
@@ -1193,7 +1203,7 @@
             selA = hit(x, y);
             if (selA >= 0) {
               const a = cur.annotations[selA];
-              drag = { kind: 'move', x, y, a0: Object.assign({}, a) };
+              drag = { kind: 'move', x, y, a0: Object.assign({}, a), a: Object.assign({}, a) };
             }
             paint();
             return;
@@ -1209,15 +1219,15 @@
             }
             return;
           }
-          cur.annotations.push({ type: tool, x1: x, y1: y, x2: x, y2: y, color });
-          selA = cur.annotations.length - 1;
-          drag = { kind: 'draw' };
+          // le geste travaille sur une copie (drag.a), montrée par paint ; le dossier n'est écrit qu'au relâcher, dans une portée
+          selA = cur.annotations.length;
+          drag = { kind: 'draw', a: { type: tool, x1: x, y1: y, x2: x, y2: y, color } };
           paint();
         };
         cv.onpointermove = e => {
           if (!drag) return;
           const [x, y] = rel(e),
-            a = cur.annotations[selA];
+            a = drag.a;
           if (!a) return;
           if (drag.kind === 'draw') {
             a.x2 = x;
@@ -1236,12 +1246,11 @@
         };
         cv.onpointerup = () => {
           if (drag) {
-            const a = cur.annotations[selA];
-            if (drag.kind === 'draw' && a && Math.hypot((a.x2 - a.x1) * cv.width, (a.y2 - a.y1) * cv.height) < 6) {
-              cur.annotations.splice(selA, 1);
-              selA = -1;
-            }
-            dragSave();
+            const a = drag.a,
+              k = selA;
+            if (drag.kind === 'draw' && Math.hypot((a.x2 - a.x1) * cv.width, (a.y2 - a.y1) * cv.height) < 6) selA = -1;
+            else if (drag.kind === 'draw') save(() => cur.annotations.push(a));
+            else if (cur.annotations[k]) save(() => Object.assign(cur.annotations[k], a));
           }
           drag = null;
           paint();
@@ -1250,7 +1259,17 @@
           const c = cv.getContext('2d');
           c.clearRect(0, 0, cv.width, cv.height);
           c.drawImage(img, 0, 0, cv.width, cv.height);
-          drawAnnotations(c, cur.annotations, cv.width, cv.height, selA);
+          drawAnnotations(
+            c,
+            !drag
+              ? cur.annotations
+              : drag.kind === 'draw'
+                ? cur.annotations.concat([drag.a])
+                : cur.annotations.map((x, i) => (i === selA ? drag.a : x)),
+            cv.width,
+            cv.height,
+            selA
+          );
         };
         requestAnimationFrame(fit);
       };

@@ -275,7 +275,7 @@
   Object.assign(A, M);
 
   // détail d'un jeu (Analyses, cartes des tracés) : ligne de provenance après la source
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'quantRowHtml',
     function (orig, q) {

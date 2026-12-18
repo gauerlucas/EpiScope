@@ -916,7 +916,7 @@
   };
   Object.assign(A, M);
 
-  // greffes : liens refaits avec les marqueurs ; légende de la vue ; liens du réseau de toute la crise dans les rapports
+  // extensions (SV.Ext) : liens refaits avec les marqueurs ; légende de la vue ; liens du réseau de toute la crise dans les rapports
   SV.Ext.after(A, 'updateQuantLegend', function () {
     try {
       const lg = document.getElementById('quantLegend'),
@@ -926,33 +926,46 @@
       console.warn(e);
     }
   });
-  const sr0 = A.seegReport;
-  if (sr0)
-    A.seegReport = async function () {
-      this._netShot = true;
-      this.quantNetRefresh();
-      try {
-        return await sr0.apply(this, arguments);
-      } finally {
-        this._netShot = false;
+  if (A.seegReport)
+    SV.Ext.around(
+      A,
+      'seegReport',
+      async function (next) {
+        this._netShot = true;
         this.quantNetRefresh();
-      }
-    };
+        try {
+          return await next();
+        } finally {
+          this._netShot = false;
+          this.quantNetRefresh();
+        }
+      },
+      'ieeg_conn_ui'
+    );
+
   // exclusions modifiées : liens et degrés recalculés sur les voies retenues
-  const af0 = A.ieegAfterExcl;
-  A.ieegAfterExcl = function () {
-    if (af0) af0.apply(this, arguments);
-    const V = this._iev;
-    if (V && V.h2) {
-      this.ieegH2Derive();
-      if (V.meth === 'h2') this.ieegH2Render(true);
-      this.ieegDraw();
-    }
-  };
-  const mc0 = A.ieegMarksChanged;
-  A.ieegMarksChanged = function () {
-    const V = this._iev;
-    if (V && V.rec.h2 && V.rec.h2.params && V.rec.h2.params.auto) this.ieegH2Fit(V.rec.h2.params);
-    return mc0 ? mc0.apply(this, arguments) : undefined;
-  };
+  SV.Ext.around(
+    A,
+    'ieegAfterExcl',
+    function (next) {
+      next();
+      const V = this._iev;
+      if (V && V.h2) {
+        this.ieegH2Derive();
+        if (V.meth === 'h2') this.ieegH2Render(true);
+        this.ieegDraw();
+      }
+    },
+    'ieeg_conn_ui'
+  );
+  SV.Ext.around(
+    A,
+    'ieegMarksChanged',
+    function (next) {
+      const V = this._iev;
+      if (V && V.rec.h2 && V.rec.h2.params && V.rec.h2.params.auto) this.ieegH2Fit(V.rec.h2.params);
+      return next();
+    },
+    'ieeg_conn_ui'
+  );
 })(window.SV);

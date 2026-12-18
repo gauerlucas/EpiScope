@@ -23,6 +23,19 @@
 .an-sum b {
   font-variant-numeric: tabular-nums;
 }
+/* audit P26 : ligne d'état de l'anatomie en service et son verdict */
+.an-vd {
+  font-weight: 600;
+}
+.an-vd.ok {
+  color: light-dark(#2e6d3e, #a8e6b3);
+}
+.an-vd.warn {
+  color: light-dark(#8a5a12, #ffd39a);
+}
+.an-det .small > div {
+  margin: 2px 0;
+}
 /* v4.19 : méthode de segmentation, comparer et choisir */
 .an-meth {
   display: grid;
@@ -1147,10 +1160,44 @@ details.im-cat .im-item {
   flex-wrap: wrap;
 }
 .im-grid3 {
-  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) minmax(360px, 440px);
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr) minmax(360px, 440px);
 }
 .im-grid3.right-collapsed {
-  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) 34px;
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr) 34px;
+}
+/* audit P27 : liste des images repliable en bande étroite */
+.im-grid3.left-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr) minmax(360px, 440px);
+}
+.im-grid3.left-collapsed.right-collapsed {
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+}
+.im-ltoggle {
+  display: none;
+}
+.im-grid3.left-collapsed .im-ltoggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  writing-mode: vertical-rl;
+  height: 160px;
+  width: 34px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg2);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.im-grid3.left-collapsed .im-ltoggle:hover {
+  color: var(--text);
+}
+.im-grid3.left-collapsed .im-images {
+  display: none;
+}
+.im-images .im-lfold {
+  padding: 1px 7px;
 }
 .im-rbody {
   position: sticky;
@@ -1194,7 +1241,10 @@ details.im-cat .im-item {
 }
 @media (max-width: 1250px) {
   .im-grid3 {
-    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+    grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  }
+  .im-grid3.left-collapsed {
+    grid-template-columns: 34px minmax(0, 1fr);
   }
   .im-rbody {
     position: static;

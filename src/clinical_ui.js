@@ -527,15 +527,19 @@
     pedMutate(host, fn) {
       const ped = this.dossier.patient.clin.pedigree,
         before = JSON.stringify(ped),
-        r = fn(ped);
+        // une modification refusée (r.err) est défaite dans la même portée : rien n'est écrit au journal
+        r = this.edit({ kind: 'patient', log: false }, () => {
+          const x = fn(ped);
+          if (x && x.err) Object.assign(ped, JSON.parse(before));
+          return x;
+        });
       if (r && r.err) {
-        Object.assign(ped, JSON.parse(before));
         this.toast(r.err, 2600);
         return r;
       }
+      S.log(this.dossier, 'edit', 'patient', null, 'arbre généalogique', SV.Library.user);
       this._pedUndo.push(before);
       if (this._pedUndo.length > 40) this._pedUndo.shift();
-      this.touch('patient', null, 'arbre généalogique');
       this.renderPedigree(host);
       return r || {};
     },
@@ -1022,8 +1026,39 @@
       const exs = S.explorationsSorted(d).filter(e => e.status !== 'planned'),
         exLabel = e =>
           `${e.label}${e.start ? ' · ' + fmtDate(e.start) + (e.end ? ' → ' + fmtDate(e.end) : '') : ''}${e.status === 'ongoing' ? ' (en cours)' : ''}`;
-      const stageOpts = x =>
-        `<option value=""${!x.explorationId && x.stage !== 'amb' ? ' selected' : ''}>— à rattacher</option><option value="amb"${!x.explorationId && x.stage === 'amb' ? ' selected' : ''}>Ambulatoire</option>${exs.map(e => `<option value="${e.id}"${x.explorationId === e.id ? ' selected' : ''}>${esc(exLabel(e))}</option>`).join('')}${x.explorationId && !exs.some(e => e.id === x.explorationId) ? `<option value="${esc(x.explorationId)}" selected>${esc((S.byId(d.explorations, x.explorationId) || {}).label || 'exploration')}</option>` : ''}`;
+      // audit P25 : l'étape est une pastille (libellé court) qui ouvre la liste ; la date complète du séjour reste dans la liste
+      const stageOf = x => {
+        if (x.explorationId) {
+          const e = S.byId(d.explorations, x.explorationId);
+          return { k: 'ex', label: e ? e.label + (e.start ? ' · ' + fmtDate(e.start) : '') : 'exploration' };
+        }
+        return x.stage === 'amb' ? { k: 'amb', label: 'Ambulatoire' } : { k: 'none', label: 'à rattacher' };
+      };
+      const stageChip = x => {
+        const st = stageOf(x);
+        return `<button type="button" class="ex-stage st-${st.k}" data-a="stage" title="étape du bilan : en ambulatoire, ou une phase 1 / SEEG déjà faite (cliquer pour changer)">${esc(st.label)} ▾</button>`;
+      };
+      const stageMenu = (x, btn) => {
+        const r = btn.getBoundingClientRect(),
+          set = v =>
+            this.edit({ kind: 'exam', id: x.id, text: V.exam[x.kind] }, () => {
+              x.explorationId = v && v !== 'amb' ? v : null;
+              x.stage = v === 'amb' ? 'amb' : '';
+            }),
+          cur = x.explorationId || (x.stage === 'amb' ? 'amb' : ''),
+          mk = (v, l) => ({ label: (cur === v ? '✓ ' : '') + l, run: () => (set(v), redraw()) });
+        this.popupMenu(
+          [
+            { head: 'Étape du bilan' },
+            mk('amb', 'Ambulatoire'),
+            ...exs.map(e => mk(e.id, exLabel(e))),
+            ...(exs.length ? [] : [{ head: 'aucune phase 1 / SEEG faite pour l’instant : rattacher plus tard' }]),
+            mk('', '— à rattacher plus tard'),
+          ],
+          Math.min(r.left, window.innerWidth - 320),
+          r.bottom + 4
+        );
+      };
       for (const x of shown) {
         const c = h('div', 'card exam k-' + x.kind),
           // un bilan vide s'ouvre seul (à remplir) ; « replier » le ferme quand même. Le contenu de la neuropsychologie est dans
@@ -1031,14 +1066,15 @@
           filled = !!(x.text || x.conclusion || Object.values(x.domains || {}).some(Boolean)),
           shut = (this.ui.exShut = this.ui.exShut || {}),
           open = this.ui.exOpen === x.id || (!filled && !shut[x.id]);
-        c.innerHTML = `<div class="exam-h"><span class="badge">${esc(V.exam[x.kind] || x.kind)}</span>${x.phase === 'postop' && !o.embed ? '<span class="badge postop" title="bilan de suivi (après l’intervention)">suivi</span>' : ''}<input type="date" data-f="date" value="${esc(x.date)}"><input class="inline title" data-f="title" value="${esc(x.title)}" placeholder="intitulé (ex. IRM 3T protocole épilepsie)"><span class="spacer"></span><select data-a="stage" title="rattacher le bilan : en ambulatoire, ou à une phase 1 / SEEG déjà faite (à faire plus tard si l’exploration n’a pas encore eu lieu)">${stageOpts(x)}</select><button class="mini-btn" data-a="t">${open ? 'replier' : 'détails'}</button><b class="x" data-a="rm" title="supprimer">✕</b></div>
+        c.innerHTML = `<div class="exam-h"><span class="badge">${esc(V.exam[x.kind] || x.kind)}</span>${x.phase === 'postop' && !o.embed ? '<span class="badge postop" title="bilan de suivi (après l’intervention)">suivi</span>' : ''}<input type="date" data-f="date" value="${esc(x.date)}"><input class="inline title" data-f="title" value="${esc(x.title)}" placeholder="intitulé (ex. IRM 3T protocole épilepsie)"><span class="spacer"></span>${stageChip(x)}<button class="mini-btn" data-a="t">${open ? 'replier' : 'détails'}</button></div>
           ${
             open
               ? `<div class="form">${x.kind === 'neuropsy' ? `<div class="grid2">${V.neuroDomains.map(([k, l]) => `<label>${esc(l)}<textarea data-dom="${k}" rows="2">${esc((x.domains || {})[k] || '')}</textarea></label>`).join('')}</div>` : `<label>Résultats <textarea class="grow" data-f="text" rows="3" placeholder="${x.kind === 'veeg' ? 'anomalies intercritiques (topographie, veille / sommeil), crises enregistrées' : 'description'}">${esc(x.text)}</textarea></label>`}
             <div class="grid2"><label>Conclusion <textarea class="grow" rows="1" data-f="conclusion">${esc(x.conclusion)}</textarea></label>${x.kind === 'psy' ? '' : x.kind === 'fmri' ? `<label>Dominance du langage <select data-f="langDom">${opts(V.langDom, x.langDom || '')}</select></label>` : `<label>${x.kind === 'neuropsy' ? 'Latéralisation possible du déficit' : 'Latéralisation'} <select data-f="side">${opts({ '': '—', L: 'gauche', R: 'droite', B: 'bilatérale', N: 'non latéralisante' }, x.side)}</select></label>`}</div>${LOC_KINDS.includes(x.kind) ? '<div class="ex-loc"></div>' : ''}</div>
             <div class="exam-links">${IMG_KINDS.includes(x.kind) ? '<div class="xl-row"><span class="lbl">Images</span><span class="xl-imgs"></span></div>' : ''}
               <div class="xl-row"><span class="lbl">Captures</span><span class="spacer"></span><button class="mini-btn" data-a="linkcap" title="rattacher une capture existante de la galerie">lier une capture ▾</button></div><div class="xl-gal"></div>
-              <div class="xl-row"><span class="lbl">Pièces jointes</span><span class="xl-att"></span><button class="mini-btn" data-a="attach" title="compte rendu PDF, courrier, tableau… (copié dans le dossier du patient)">+ joindre un fichier…</button><input type="file" class="xl-file" multiple hidden></div></div>`
+              <div class="xl-row"><span class="lbl">Pièces jointes</span><span class="xl-att"></span><button class="mini-btn" data-a="attach" title="compte rendu PDF, courrier, tableau… (copié dans le dossier du patient)">+ joindre un fichier…</button><input type="file" class="xl-file" multiple hidden></div></div>
+            <div class="exam-foot"><span class="spacer"></span><button class="mini-btn danger" data-a="rm" title="supprimer ce bilan et ses pièces jointes (ils vont à la corbeille du dossier)">Supprimer ce bilan…</button></div>`
               : `<div class="exam-sum">${esc(
                   x.conclusion ||
                     x.text ||
@@ -1057,14 +1093,7 @@
         });
         if (SV.DateField) SV.DateField.upgradeAll(c, x); // champ de date unique : date partielle, « ~ » estimée
         const sg = c.querySelector('[data-a=stage]');
-        if (sg)
-          sg.onchange = () => {
-            const v = sg.value;
-            this.edit({ kind: 'exam', id: x.id, text: V.exam[x.kind] }, () => {
-              x.explorationId = v && v !== 'amb' ? v : null;
-              x.stage = v === 'amb' ? 'amb' : '';
-            });
-          };
+        if (sg) sg.onclick = () => stageMenu(x, sg);
         c.querySelectorAll('[data-dom]').forEach(
           el =>
             (el.oninput = () => {
@@ -1079,15 +1108,17 @@
           else if (this.ui.exOpen === x.id) this.ui.exOpen = null;
           redraw();
         };
-        c.querySelector('[data-a=rm]').onclick = async () => {
-          if (!(await SV.Dialog.ask('Supprimer ce bilan (et ses pièces jointes) ?'))) return;
-          for (const a of x.attachments || [])
-            await SV.Library.removeFile(d, a.file).catch(e => SV.U.warn('clinical_ui.removeFile', e));
-          this.edit({}, () => {
-            S.remove(d, 'exam', x.id);
-          });
-          redraw();
-        };
+        const rm = c.querySelector('[data-a=rm]');
+        if (rm)
+          rm.onclick = async () => {
+            if (!(await SV.Dialog.ask('Supprimer ce bilan (et ses pièces jointes) ?'))) return;
+            for (const a of x.attachments || [])
+              await SV.Library.removeFile(d, a.file).catch(e => SV.U.warn('clinical_ui.removeFile', e));
+            this.edit({}, () => {
+              S.remove(d, 'exam', x.id);
+            });
+            redraw();
+          };
         if (open) this.bindExamLinks(c, x, () => redraw());
         if (open && LOC_KINDS.includes(x.kind)) {
           this.examLocRender(c, x);

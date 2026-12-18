@@ -563,8 +563,10 @@
               await L.writeFile(d, names[k], data);
               rec.files[k] = names[k];
             }
-          ST.bindRec(rec);
-          list.push(rec);
+          this.edit({ kind: 'exploration', id: ex.id, text: 'tracé SEEG importé' }, () => {
+            ST.bindRec(rec);
+            list.push(rec);
+          });
           memPut(id, mem);
           last = rec;
           job.done(
@@ -576,7 +578,6 @@
         }
       }
       if (last) {
-        this.touch('exploration', ex.id, 'tracé SEEG');
         await this.flushSave();
         this.renderQuant();
       }
@@ -3820,74 +3821,78 @@
     }
   });
   // crise SEEG : accès au tracé lié
-  const rs = SV.app.renderSeegSeizure;
-  if (rs)
-    SV.app.renderSeegSeizure = function () {
-      const r = rs.apply(this, arguments);
-      try {
-        const box = $('tab-seegsz'),
-          sz = this.currentSeizure && this.currentSeizure(),
-          ex = this.ieegEx(),
-          recs =
-            box && sz && ex
-              ? (ex.recordings || []).filter(x => x.seizureId === sz.id || (x.bySz && x.bySz[sz.id]))
-              : [];
-        if (recs.length) {
-          const row = h(
-            'div',
-            'ie-szrow',
-            recs
-              .map(x => {
-                const slot = x.seizureId === sz.id ? x : (x.bySz || {})[sz.id] || {},
-                  mk = slot.marks || {},
-                  when = mk.onset != null ? ` · ${clock(mk.onset)}` : '';
-                return `<button data-r="${x.id}" class="ie-szopen" title="Revoir le tracé SEEG de cette crise — ${esc(x.title)}${mk.onset != null ? ` (début marqué à ${clock(mk.onset)})` : ' (début non marqué)'}">▶ Tracé${recs.length > 1 ? ' · ' + esc(x.title.length > 18 ? x.title.slice(0, 17) + '…' : x.title) : ''}${when}</button>`;
-              })
-              .join('')
-          );
-          box.insertBefore(row, box.firstChild);
-          row.querySelectorAll('button').forEach(
-            b =>
-              (b.onclick = () => {
-                const r = recs.find(x => x.id === b.dataset.r);
-                if (r && r.seizureId !== sz.id) this.recActivate(r, { sz: sz.id });
-                this.ieegOpen(r, !!b.dataset.ei);
-              })
-          );
-        }
-        // v5.1 : médias de cette crise (et d'elle seule) : vidéos et captures de la galerie, jeux d'analyse enregistrés
-        if (box && sz && ex) {
-          const d = this.dossier,
-            G = (d.gallery || []).filter(g => g.seizureId === sz.id),
-            Q = (ex.quant || []).filter(
-              q => q.seizureId === sz.id || (!q.seizureId && recs.some(x => x.id === q.ieeg && x.seizureId === sz.id))
-            );
-          if (G.length || Q.length) {
+  if (SV.app.renderSeegSeizure)
+    SV.Ext.around(
+      SV.app,
+      'renderSeegSeizure',
+      function (next) {
+        const r = next();
+        try {
+          const box = $('tab-seegsz'),
+            sz = this.currentSeizure && this.currentSeizure(),
+            ex = this.ieegEx(),
+            recs =
+              box && sz && ex
+                ? (ex.recordings || []).filter(x => x.seizureId === sz.id || (x.bySz && x.bySz[sz.id]))
+                : [];
+          if (recs.length) {
             const row = h(
               'div',
-              'ie-szmedia',
-              `${G.length ? `<button class="mini-btn" data-a="gal" title="vidéos et captures liées à ${esc(sz.label)}">▣ ${G.length} média${G.length > 1 ? 's' : ''}</button>` : ''}${Q.map(q => `<button class="mini-btn" data-q="${esc(q.id)}" title="${esc(q.name || '')} : ouvrir dans Analyses">∑ ${esc((q.method || q.kind || 'analyse').toUpperCase())}</button>`).join('')}`
+              'ie-szrow',
+              recs
+                .map(x => {
+                  const slot = x.seizureId === sz.id ? x : (x.bySz || {})[sz.id] || {},
+                    mk = slot.marks || {},
+                    when = mk.onset != null ? ` · ${clock(mk.onset)}` : '';
+                  return `<button data-r="${x.id}" class="ie-szopen" title="Revoir le tracé SEEG de cette crise — ${esc(x.title)}${mk.onset != null ? ` (début marqué à ${clock(mk.onset)})` : ' (début non marqué)'}">▶ Tracé${recs.length > 1 ? ' · ' + esc(x.title.length > 18 ? x.title.slice(0, 17) + '…' : x.title) : ''}${when}</button>`;
+                })
+                .join('')
             );
-            const after = box.querySelector('.ie-szrow');
-            if (after) after.insertAdjacentElement('afterend', row);
-            else box.insertBefore(row, box.firstChild);
-            const gb = row.querySelector('[data-a=gal]');
-            if (gb)
-              gb.onclick = () => {
-                const gi = G[0];
-                if (gi && this.galleryEditor) this.galleryEditor(gi, G, () => this.renderSeegSeizure());
-              };
-            row.querySelectorAll('[data-q]').forEach(
+            box.insertBefore(row, box.firstChild);
+            row.querySelectorAll('button').forEach(
               b =>
                 (b.onclick = () => {
-                  if (this.setTab) this.setTab('szquant');
+                  const r = recs.find(x => x.id === b.dataset.r);
+                  if (r && r.seizureId !== sz.id) this.recActivate(r, { sz: sz.id });
+                  this.ieegOpen(r, !!b.dataset.ei);
                 })
-            ); // ligne v4 : les jeux de la crise sont dans son onglet Quantifications
+            );
           }
+          // v5.1 : médias de cette crise (et d'elle seule) : vidéos et captures de la galerie, jeux d'analyse enregistrés
+          if (box && sz && ex) {
+            const d = this.dossier,
+              G = (d.gallery || []).filter(g => g.seizureId === sz.id),
+              Q = (ex.quant || []).filter(
+                q => q.seizureId === sz.id || (!q.seizureId && recs.some(x => x.id === q.ieeg && x.seizureId === sz.id))
+              );
+            if (G.length || Q.length) {
+              const row = h(
+                'div',
+                'ie-szmedia',
+                `${G.length ? `<button class="mini-btn" data-a="gal" title="vidéos et captures liées à ${esc(sz.label)}">▣ ${G.length} média${G.length > 1 ? 's' : ''}</button>` : ''}${Q.map(q => `<button class="mini-btn" data-q="${esc(q.id)}" title="${esc(q.name || '')} : ouvrir dans Analyses">∑ ${esc((q.method || q.kind || 'analyse').toUpperCase())}</button>`).join('')}`
+              );
+              const after = box.querySelector('.ie-szrow');
+              if (after) after.insertAdjacentElement('afterend', row);
+              else box.insertBefore(row, box.firstChild);
+              const gb = row.querySelector('[data-a=gal]');
+              if (gb)
+                gb.onclick = () => {
+                  const gi = G[0];
+                  if (gi && this.galleryEditor) this.galleryEditor(gi, G, () => this.renderSeegSeizure());
+                };
+              row.querySelectorAll('[data-q]').forEach(
+                b =>
+                  (b.onclick = () => {
+                    if (this.setTab) this.setTab('szquant');
+                  })
+              ); // ligne v4 : les jeux de la crise sont dans son onglet Quantifications
+            }
+          }
+        } catch (e) {
+          console.warn(e);
         }
-      } catch (e) {
-        console.warn(e);
-      }
-      return r;
-    };
+        return r;
+      },
+      'ieeg_ui'
+    );
 })(window.SV);

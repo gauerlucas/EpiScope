@@ -408,13 +408,15 @@
         cats = byTime ? this.imTimeGroups(d) : this.imCategories(list);
       ui.imCat = ui.imCat || {};
       ui.imRight = ui.imRight == null ? localStorage.getItem('sv_im_right') !== '0' : ui.imRight;
+      // audit P27 : la liste des images se replie aussi (bande étroite), pour laisser la place aux coupes
+      ui.imLeft = ui.imLeft == null ? localStorage.getItem('sv_im_left') !== '0' : ui.imLeft;
       const an = d.anatomy,
         ex = S.explorationsSorted(d).filter(e => e.kind === 'seeg');
       box.innerHTML = `<div class="scr-inner wide imaging">
         <div class="scr-head"><h2>Imagerie</h2><span class="muted">${list.length} image${list.length > 1 ? 's' : ''}${ref ? ' · référence : ' + esc(SV.Store.modalityText(ref)) + ' ' + fmtDate(ref.date) : ''}</span><span class="spacer"></span>
           <button id="imAdd" class="primary" title="fichiers NIfTI ou DICOM, ou un dossier DICOM entier (aussi : glisser-déposer dans la fenêtre)">+ Images ▾</button><button id="imAll" title="Recale toutes les images sur la référence, puis calcule l’anatomie du patient (parcellation VEP). Les électrodes se localisent dans SEEG › Localisation.">Recaler tout + anatomie</button></div>
-        <div class="im-grid3${ui.imRight ? '' : ' right-collapsed'}">
-          <div class="im-col im-left"><div class="card im-images"><div class="card-h">Images <span class="spacer"></span><span class="seg im-group" title="Ranger les images par temps d’imagerie (le plus récent en haut) ou par type"><button data-g="time" class="${ui.imGroup !== 'type' ? 'on' : ''}">par temps</button><button data-g="type" class="${ui.imGroup === 'type' ? 'on' : ''}">par type</button></span></div><div id="imList"></div></div></div>
+        <div class="im-grid3${ui.imRight ? '' : ' right-collapsed'}${ui.imLeft ? '' : ' left-collapsed'}">
+          <div class="im-col im-left"><button class="im-ltoggle" id="imLeftOpen" title="déplier la liste des images">▸<span>Images (${list.length})</span></button><div class="card im-images"><div class="card-h">Images <span class="spacer"></span><span class="seg im-group" title="Ranger les images par temps d’imagerie (le plus récent en haut) ou par type"><button data-g="time" class="${ui.imGroup !== 'type' ? 'on' : ''}">par temps</button><button data-g="type" class="${ui.imGroup === 'type' ? 'on' : ''}">par type</button></span><button class="mini-btn im-lfold" id="imLeftToggle" title="replier la liste des images (plus de place pour les coupes)">◂</button></div><div id="imList"></div></div></div>
           <div class="im-col main"><div class="card im-view im-main3d"><div class="im-sl" id="imPanel"></div><div class="loc-3d im-3d" id="im3d" hidden></div></div></div>
           <div class="im-col im-right"><button class="im-rtoggle" id="imRightToggle" title="${ui.imRight ? 'replier' : 'déplier'} les post-traitements">${ui.imRight ? '▸' : '◂'}<span>Post-traitements</span></button><div class="im-rbody">
             <div class="seg im-tabs" role="tablist">${IM_TABS.map(([k, l, t]) => `<button data-imtab="${k}" class="${(ui.imTab || 'anat') === k ? 'on' : ''}" title="${t}">${l}</button>`).join('')}</div>
@@ -427,6 +429,13 @@
         </div></div>`;
       $('imAdd').onclick = e => this.imagePickMenu(e.currentTarget, files => this.importFiles(files));
       $('imAll').onclick = () => this.processAll();
+      const leftSet = v => {
+        ui.imLeft = v;
+        localStorage.setItem('sv_im_left', v ? '1' : '0');
+        this.renderImaging();
+      };
+      $('imLeftToggle').onclick = () => leftSet(false);
+      $('imLeftOpen').onclick = () => leftSet(true);
       $('imRightToggle').onclick = () => {
         ui.imRight = !ui.imRight;
         localStorage.setItem('sv_im_right', ui.imRight ? '1' : '0');

@@ -999,23 +999,32 @@
   };
   Object.assign(SV.app, M);
 
-  const A = SV.app,
-    ri0 = A.renderImaging,
-    ra0 = A.renderAnatCard;
-  A.renderImaging = async function () {
-    const r = await ri0.apply(this, arguments);
-    if (this.ui.screen === 'imaging' || $('imList')) {
-      this.imPostDecorate();
-      this.renderPostCard();
-      if (this.renderVolumesCard) this.renderVolumesCard($('imVols'));
-      if (this.renderMniQcCard) this.renderMniQcCard($('imMniQc'));
-    }
-    return r;
-  };
-  if (ra0)
-    A.renderAnatCard = function () {
-      const r = ra0.apply(this, arguments);
-      this.renderPostCard && this.renderPostCard();
+  const A = SV.app;
+  SV.Ext.around(
+    A,
+    'renderImaging',
+    async function (next) {
+      const r = await next();
+      if (this.ui.screen === 'imaging' || $('imList')) {
+        this.imPostDecorate();
+        this.renderPostCard();
+        if (this.renderVolumesCard) this.renderVolumesCard($('imVols'));
+        if (this.renderMniQcCard) this.renderMniQcCard($('imMniQc'));
+      }
       return r;
-    };
+    },
+    'imaging_post'
+  );
+
+  if (A.renderAnatCard)
+    SV.Ext.around(
+      A,
+      'renderAnatCard',
+      function (next) {
+        const r = next();
+        this.renderPostCard && this.renderPostCard();
+        return r;
+      },
+      'imaging_post'
+    );
 })((window.SV = window.SV || {}));

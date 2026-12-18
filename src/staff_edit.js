@@ -370,7 +370,7 @@
   A.cmPageAnchorIds = pageAnchorIds;
 
   // rendu d'une page : décoration juste après (avant la capture de l'instantané, faite 1,2 s plus tard par staff_deck.js)
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'presentShow',
     async function (orig) {
@@ -381,7 +381,7 @@
     'staff_edit'
   );
   // pas de pagination en mode édition : la page défile, aucune donnée cachée pendant la saisie
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'presentPaginate',
     function (orig, body, s, last) {
@@ -403,7 +403,7 @@
     'staff_edit'
   );
   // clavier : la saisie garde ses touches ; E bascule le mode édition (M aussi)
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'presentKey',
     function (orig, e) {
@@ -426,7 +426,7 @@
     'staff_edit'
   );
   // ouverture : mode édition repris s'il était actif
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'openPresentation',
     function (orig, m) {

@@ -110,7 +110,7 @@
   };
   Object.assign(A, M);
 
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'renderSafetyCards',
     function (orig, host) {

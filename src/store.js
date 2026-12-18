@@ -1518,6 +1518,22 @@
     (d.aedHistory = d.aedHistory || []).push(a);
     return a;
   }
+  /** traitement en cours à une date (audit P32 : « Traitement à l'admission » d'une exploration repris du dossier) : le
+   *  traitement actuel s'il a commencé avant (ou sans date de début), sinon la dernière ligne de l'historique commencée
+   *  avant et pas finie ; renvoie { text, since, from: 'current' | 'history' } ou null. Dates partielles comparées en
+   *  texte (« 2024 » ≤ « 2024-03 » ≤ « 2024-03-15 »). */
+  function treatmentAt(d, date) {
+    const P = (d && d.patient) || {},
+      at = String(date || '').slice(0, 10),
+      before = x => !x || !at || String(x) <= at;
+    if (String(P.aeds || '').trim() && before(P.aedsSince))
+      return { text: P.aeds.trim(), since: P.aedsSince || '', from: 'current' };
+    const L = (d.aedHistory || [])
+      .filter(a => String(a.text || '').trim() && a.date && before(a.date) && !(a.end && at && String(a.end) < at))
+      .sort(sortDate);
+    const a = L.pop();
+    return a ? { text: a.text.trim(), since: a.date, from: 'history' } : null;
+  }
   /** procédure de référence d'un suivi : celle choisie, sinon la dernière procédure datée avant le suivi */
   function outcomeProcedure(d, o) {
     const p = o.procedureId ? byId(d.procedures, o.procedureId) : null;
@@ -2246,6 +2262,7 @@
     syncPatient,
     etiologyText,
     fmtPartial,
+    treatmentAt,
     ageAt,
     addRoi,
     byId,

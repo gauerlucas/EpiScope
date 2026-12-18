@@ -340,9 +340,9 @@
     },
   };
   Object.assign(A, M);
-  // ---------------------------------------------------------------- extensions (SV.Hooks.wrap)
+  // ---------------------------------------------------------------- extensions (SV.Ext.around)
   const W = (name, fn) => {
-    if (typeof A[name] === 'function') SV.Hooks.wrap(A, name, fn, 'inter_periods');
+    if (typeof A[name] === 'function') SV.Ext.around(A, name, fn, 'inter_periods');
   };
   W('ieegPaintOverview', function (orig) {
     const r = orig();

@@ -782,16 +782,7 @@
         .filter(Boolean)
         .join(' · ');
     },
-    /** nouvelle crise de l'exploration (ex null : crise rapportée, au niveau du dossier) */
-    newSeizureIn(ex) {
-      const d = this.dossier;
-      const sz = this.edit({}, () => {
-        const z = S.addSeizure(d, ex ? ex.id : null, { datetime: this.defaultDT(ex ? S.today() : '') });
-        if (S.renumberSeizures && ex) S.renumberSeizures(d, ex.id);
-        return z;
-      });
-      this.openSeizure(sz.id);
-    },
+    // newSeizureIn : seizure_info.js (la fiche avant la sémiologie)
     /** bouton « Rapport » : rapport de l'étape ouverte */
     updateReportButton() {
       const b = $('btnReport');

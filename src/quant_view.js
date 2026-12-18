@@ -182,54 +182,58 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   /** jeu dont les coupes reprennent les valeurs : celui de la vue active, sinon le dernier ouvert ou le dernier créé */
   A.quantForSlices = function () {
     const L = (this.state && this.state.quant) || [],
       id = this.ui.seeg && this.ui.seeg.quantOpenId;
     return this.quantActive() || (id && L.find(q => q.id === id)) || L[L.length - 1] || null;
   };
-  const sll0 = A.sliceLabelLayer;
   /** parcellation « valeurs (Analyses) » des coupes : régions VEP du patient colorées comme sur le cortex */
-  A.sliceLabelLayer = function (kind, space) {
-    if (kind !== 'quant') return sll0 ? sll0.apply(this, arguments) : null;
-    const P = { vepVol: this.vepVolFor(space) };
-    if (!P.vepVol) return null;
-    const q = this.quantForSlices(),
-      atl = this.atlas,
-      name = v => (v >= 1 && v <= 162 && atl ? atl.label(v) : v === 200 ? 'substance blanche' : 'autre'),
-      lut = new Map();
-    if (!q)
+  SV.Ext.around(
+    A,
+    'sliceLabelLayer',
+    function (next, kind, space) {
+      if (kind !== 'quant') return next();
+      const P = { vepVol: this.vepVolFor(space) };
+      if (!P.vepVol) return null;
+      const q = this.quantForSlices(),
+        atl = this.atlas,
+        name = v => (v >= 1 && v <= 162 && atl ? atl.label(v) : v === 200 ? 'substance blanche' : 'autre'),
+        lut = new Map();
+      if (!q)
+        return {
+          id: 'lab',
+          name: 'valeurs',
+          vol: P.vepVol,
+          kind: 'labels',
+          lut,
+          names: v => name(v) + ' · aucun jeu de valeurs',
+        };
+      const how = q.roi === 'mean' ? 'mean' : 'max',
+        vals = this.quantRegionValues(q, how),
+        span = q.max - q.min || 1,
+        short = String(q.name || '').split(' · ')[0];
+      for (const [r, v] of vals) {
+        const t = clamp((v - q.min) / span, 0, 1);
+        if (t < 0.04) {
+          lut.set(r, [150, 165, 185, 0.35]);
+          continue;
+        }
+        const c = S.cmap(q.cmap, t);
+        lut.set(r, [c[0], c[1], c[2], 0.5 + 0.5 * t]);
+      }
       return {
         id: 'lab',
-        name: 'valeurs',
+        name: q.name,
         vol: P.vepVol,
         kind: 'labels',
         lut,
-        names: v => name(v) + ' · aucun jeu de valeurs',
+        names: v => name(v) + (vals.has(v) ? ` · ${short} ${how === 'mean' ? 'moy.' : 'max'} ${nf(vals.get(v))}` : ''),
       };
-    const how = q.roi === 'mean' ? 'mean' : 'max',
-      vals = this.quantRegionValues(q, how),
-      span = q.max - q.min || 1,
-      short = String(q.name || '').split(' · ')[0];
-    for (const [r, v] of vals) {
-      const t = clamp((v - q.min) / span, 0, 1);
-      if (t < 0.04) {
-        lut.set(r, [150, 165, 185, 0.35]);
-        continue;
-      }
-      const c = S.cmap(q.cmap, t);
-      lut.set(r, [c[0], c[1], c[2], 0.5 + 0.5 * t]);
-    }
-    return {
-      id: 'lab',
-      name: q.name,
-      vol: P.vepVol,
-      kind: 'labels',
-      lut,
-      names: v => name(v) + (vals.has(v) ? ` · ${short} ${how === 'mean' ? 'moy.' : 'max'} ${nf(vals.get(v))}` : ''),
-    };
-  };
+    },
+    'quant_view'
+  );
   /** coupes en « valeurs (Analyses) » : mises à jour quand le jeu, ses réglages ou les régions changent */
   A.quantRefreshSliceLabels = function () {
     const S3 = this.slices,
@@ -260,25 +264,29 @@
       if (this.slices && this.updateImagingLayers) this.updateImagingLayers();
     }
   };
-  const sd0 = A.slvDefault;
   /** première vue des coupes du mode Analyses : régions colorées par les valeurs (si l'anatomie du patient est calculée) */
-  if (sd0)
-    A.slvDefault = function (key) {
-      const st = sd0.apply(this, arguments);
-      if (
-        key &&
-        key.startsWith('work:quant') &&
-        this.patientAnat &&
-        st &&
-        (!st.labels || st.labels === 'none' || st.labels === 'vep')
-      ) {
-        st.labels = 'quant';
-        st.labOpacity = Math.max(st.labOpacity || 0, 0.5);
-        st.qlab = 1;
-      }
-      return st;
-    };
-  const op0 = A.onPick;
+  if (A.slvDefault)
+    SV.Ext.around(
+      A,
+      'slvDefault',
+      function (next, key) {
+        const st = next();
+        if (
+          key &&
+          key.startsWith('work:quant') &&
+          this.patientAnat &&
+          st &&
+          (!st.labels || st.labels === 'none' || st.labels === 'vep')
+        ) {
+          st.labels = 'quant';
+          st.labOpacity = Math.max(st.labOpacity || 0, 0.5);
+          st.qlab = 1;
+        }
+        return st;
+      },
+      'quant_view'
+    );
+
   /** marqueurs : peinture des régions de chaque jeu, plot choisi cerclé, coupes à jour */
   SV.Ext.after(A, 'refreshMarkers', function () {
     try {
@@ -348,33 +356,39 @@
     }
   });
   /** clic en 3D, onglet Analyses : pastille d'un jeu ou plot → plot choisi */
-  A.onPick = function (r, kind, e) {
-    if (kind === 'click' && this.ui.tab === 'quant' && this.viewer) {
-      const lp = this.viewer.lastPick,
-        q = this.quantActive();
-      if (lp && lp.kind === 'marker' && lp.marker.kind === 'quant') {
-        const qq = (this.state.quant || []).find(x => x.id === lp.marker.set);
-        this.quantSelect(lp.marker.label, qq);
-        return;
-      }
-      if (lp && lp.kind === 'contact' && q) {
-        const el = this.elecs.find(x => x.id === lp.eid);
-        if (el) {
-          const keys = Object.keys(q.values || {})
-            .filter(k => {
-              const p = S.parseLabel(k);
-              return p && norm(p.elec) === norm(el.name) && (p.c1 === lp.k || p.c2 === lp.k);
-            })
-            .sort((a, b) => q.values[b] - q.values[a]);
-          if (keys.length) {
-            this.quantSelect(keys[0], q);
-            return;
+  SV.Ext.around(
+    A,
+    'onPick',
+    function (next, r, kind, e) {
+      if (kind === 'click' && this.ui.tab === 'quant' && this.viewer) {
+        const lp = this.viewer.lastPick,
+          q = this.quantActive();
+        if (lp && lp.kind === 'marker' && lp.marker.kind === 'quant') {
+          const qq = (this.state.quant || []).find(x => x.id === lp.marker.set);
+          this.quantSelect(lp.marker.label, qq);
+          return;
+        }
+        if (lp && lp.kind === 'contact' && q) {
+          const el = this.elecs.find(x => x.id === lp.eid);
+          if (el) {
+            const keys = Object.keys(q.values || {})
+              .filter(k => {
+                const p = S.parseLabel(k);
+                return p && norm(p.elec) === norm(el.name) && (p.c1 === lp.k || p.c2 === lp.k);
+              })
+              .sort((a, b) => q.values[b] - q.values[a]);
+            if (keys.length) {
+              this.quantSelect(keys[0], q);
+              return;
+            }
           }
         }
       }
-    }
-    return op0.apply(this, arguments);
-  };
+      return next();
+    },
+    'quant_view'
+  );
+
   /** clic dans les coupes, mode Analyses : pastille la plus proche (≤ 6 mm) */
   SV.Ext.guard(A, 'onSlicePick', function (p) {
     if (this.ui.wm === 'quant' && this.slices && !(this.ui.slv && this.ui.slv.elec)) {

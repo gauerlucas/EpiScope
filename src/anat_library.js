@@ -137,7 +137,9 @@
       );
     },
     /** bloc « Anatomies du dossier » de la carte de l'anatomie */
-    anatLibHtml() {
+    /** o.rows === false : sans la liste (une seule anatomie, déjà dite par la ligne d'état — audit P26) */
+    anatLibHtml(o) {
+      o = o || {};
       const d = this.dossier,
         rows = S.anatomyList(d),
         ref = S.refImaging(d),
@@ -158,8 +160,12 @@
           ${r.service ? '<span class="chip on" title="coupes, régions des plots, MNI, planification">en service</span>' : `<button class="mini-btn anl-eye${shown.has(a.id) ? ' on' : ''}" data-a="eye" title="afficher ses surfaces piales dans la vue 3D, à côté de l’anatomie en service"${r.onRef ? '' : ' disabled'}>${shown.has(a.id) ? '◉ 3D' : '○ 3D'}</button>`}
           <button class="mini-btn" data-a="more" title="mettre en service, corriger, époque et date, retirer">⋯</button></div>`;
       };
-      return `<div class="anl"><div class="anl-head"><b>Anatomies du dossier</b> <span class="muted small">une par T1 et par époque ; une seule en service</span></div>
-        ${rows.length ? rows.map(line).join('') : '<div class="hint small">Aucune anatomie calculée.</div>'}
+      return `<div class="anl">${
+        o.rows === false
+          ? ''
+          : `<div class="anl-head"><b>Anatomies du dossier</b> <span class="muted small">une par T1 et par époque ; une seule en service</span></div>
+        ${rows.length ? rows.map(line).join('') : '<div class="hint small">Aucune anatomie calculée.</div>'}`
+      }
         ${
           srcs.length > 1
             ? `<div class="anl-foot"><select class="anl-src" title="T1 d’une autre époque (recalé sur la référence) : son anatomie est gardée à côté de celle en service">${srcs

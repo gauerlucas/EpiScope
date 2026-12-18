@@ -32,8 +32,8 @@ ALL = ['tools/test_app.py', 'test_dialog_ui', 'test_safety_ui', 'test_viewer_nav
        'test_implant_reprise_ui', 'test_surgery_electrodes_ui', 'test_v32_ui', 'test_v34_ui', 'test_finereg_ui',
        'test_delete_ui', 'test_when_ui', 'test_reading_ui', 'test_shell_ui', 'test_viewbar_ui', 'test_drawer_ui',
        'test_deck_bench_ui', 'test_tabs_ui', 'test_method_panel_ui', 'test_periods_ui', 'test_crise_panel_ui',
-       'test_overview_ui', 'test_lectures_ui', 'test_lot1612_lectures_ui', 'test_density_ui', 'test_lesion_ui', 'test_anat_library_ui', 'test_lot1512_ui', 'test_lot1612_dev_ui', 'test_lot1612_inter_ui', 'test_siam_ui', 'test_dossier_ui',
-       'test_imaging_ui', 'test_ct_ui', 'test_surgery_ui', 'test_ez_maps', 'test_v36_ui', 'synth_full', 'test_theme_ui',
+       'test_overview_ui', 'test_lectures_ui', 'test_lot1612_lectures_ui', 'test_density_ui', 'test_lesion_ui', 'test_anat_library_ui', 'test_lot1512_ui', 'test_lot1612_dev_ui', 'test_lot1612_inter_ui', 'test_lot1712_ui', 'test_siam_ui', 'test_dossier_ui',
+       'test_imaging_ui', 'test_ct_ui', 'test_loc_import', 'test_imaging_panel', 'test_video_conv', 'test_surgery_ui', 'test_ez_maps', 'test_v36_ui', 'synth_full', 'test_theme_ui',
        'test_readonly_ui']
 
 

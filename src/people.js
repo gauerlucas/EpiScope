@@ -272,7 +272,7 @@
   Object.assign(A, M);
   // l'annuaire suit la bibliothèque : relu à l'ouverture, au choix d'un répertoire, au retour au stockage du navigateur
   for (const k of ['init', 'reopen', 'chooseFolder', 'useBrowser'])
-    SV.Hooks.wrap(
+    SV.Ext.around(
       L,
       k,
       async function (orig) {

@@ -894,17 +894,15 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes sur les modules existants
+  // ---------------------------------------------------------------- extensions des modules existants
   const A = SV.app;
-  const rt0 = A.renderThermo,
-    pe0 = A.proposeElectrodes;
   SV.Ext.after(A, 'renderStims', function () {
     clearTimeout(this._dfT);
     this._dfT = setTimeout(() => this.seegDockFollow(), 30);
   });
-  A.renderThermoCore = rt0; // rendu de l'onglet (remplaçable) ; ci-dessous : coupe qui suit, plots de début
+  /** onglet Thermocoagulations : rendu (renderThermoCore, thermo_flow.js), coupe qui suit, plots de début */
   A.renderThermo = function () {
-    this.renderThermoCore.apply(this, arguments);
+    this.renderThermoCore();
     clearTimeout(this._dfT);
     this._dfT = setTimeout(() => this.seegDockFollow(), 30);
     // plots de début de crise (toutes les crises de la SEEG) pour l'électrode courante : aide au choix des cibles
@@ -983,34 +981,39 @@
       ph = this.planHeader && this.planHeader();
     if (box && ph) box.insertBefore(ph, box.firstChild);
   });
-  A.proposeElectrodes = function () {
-    if (this.ui.wm === 'plan' && !(this.ctx && this.ctx.seizureId)) {
-      const R = this.planResult();
-      if (!R) {
-        this.toast(
-          'Rien sur quoi fonder la proposition : saisissez des crises (phase 1) ou des hypothèses (staff)',
-          5000
-        );
+  SV.Ext.around(
+    A,
+    'proposeElectrodes',
+    function (next) {
+      if (this.ui.wm === 'plan' && !(this.ctx && this.ctx.seizureId)) {
+        const R = this.planResult();
+        if (!R) {
+          this.toast(
+            'Rien sur quoi fonder la proposition : saisissez des crises (phase 1) ou des hypothèses (staff)',
+            5000
+          );
+          return;
+        }
+        // la proposition part des hypothèses ; l'affichage qui suit (tests des électrodes…) reprend le résultat de l'espace de travail
+        const keep = this.result,
+          rb = this.rebuildElectrodes;
+        let need = false;
+        this.result = R;
+        this.rebuildElectrodes = () => {
+          need = true;
+        };
+        try {
+          next();
+        } finally {
+          this.result = keep;
+          this.rebuildElectrodes = rb;
+        }
+        if (need) this.rebuildElectrodes();
         return;
       }
-      // la proposition part des hypothèses ; l'affichage qui suit (tests des électrodes…) reprend le résultat de l'espace de travail
-      const keep = this.result,
-        rb = this.rebuildElectrodes;
-      let need = false;
-      this.result = R;
-      this.rebuildElectrodes = () => {
-        need = true;
-      };
-      try {
-        pe0.apply(this, arguments);
-      } finally {
-        this.result = keep;
-        this.rebuildElectrodes = rb;
-      }
-      if (need) this.rebuildElectrodes();
-      return;
-    }
-    return pe0.apply(this, arguments);
-  };
+      return next();
+    },
+    'seeg_flow'
+  );
   SV.SeegFlow = { parseRos, parseTable, normName, ROLE_COL };
 })((window.SV = window.SV || {}));

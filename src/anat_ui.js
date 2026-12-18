@@ -1330,7 +1330,7 @@
     // ================================================================ carte « Anatomie du patient » (écran Imagerie)
     /** contrôle qualité de la segmentation : méthode retenue et tentatives, correction des intensités, méthode atlas, import,
      *  tissu resté sans étiquette (alerte au-delà de 6 %), âge */
-    anatQcLine(an) {
+    anatQcLine(an, part) {
       const h = an.harmonize,
         cv = (an.qc || {}).coverage,
         pct = x => (100 * x).toFixed(1).replace('.', ',') + ' %',
@@ -1374,7 +1374,9 @@
         out.push(
           `<div class="muted">contrôle de qualité adapté à l’âge : ${esc(G.limits || '')} (${G.age < 2 ? Math.round(12 * G.age) + ' mois' : Math.floor(G.age) + ' ans'} à la date du T1)</div>`
         );
-      return out.join('');
+      // audit P26 : les lignes techniques (muted) vont dans « Détails techniques », les alertes (note) restent visibles
+      const isNote = x => /^<div class="note/.test(x);
+      return out.filter(x => (part === 'tech' ? !isNote(x) : part === 'notes' ? isNote(x) : true)).join('');
     },
     /** choix de la méthode (sélecteur, rappel du réglage du dossier) */
     _segMethodRow(prefix, exclude) {
@@ -1722,14 +1724,42 @@
       const q = an.qc || {},
         fit = an.fit || {},
         curM = an.segmentation ? an.segmentation.method : null;
+      // audit P26 : une ligne d'état (anatomie en service, son T1, verdict), les alertes à suivre, un bouton principal ;
+      // le reste (compte des régions, méthodes essayées, intensités, recalage, temps de calcul) dans « Détails techniques »
+      const frameIm = an.frame ? S.byId(d.imaging, an.frame.imageId) : null,
+        notes = [
+          q.missing && q.missing.length
+            ? `<div class="note warn">Régions non retrouvées : ${esc(q.missing.slice(0, 6).join(', '))}${q.missing.length > 6 ? '…' : ''} (lésion, résection, ou segmentation à vérifier dans les coupes)</div>`
+            : '',
+          stale
+            ? '<div class="note warn">Calculée sur un autre T1 que la référence actuelle : à recalculer.</div>'
+            : '',
+          !stale && an.frame && !an.frame.validated
+            ? `<div class="note warn" title="Les surfaces, les régions et le passage en MNI sont ceux de l’image d’origine, placés dans le repère de la référence actuelle par le recalage rigide entre les deux images. Recalculer l’anatomie sur la référence actuelle la remplace.">Anatomie tirée de « ${esc(frameIm ? frameIm.label || frameIm.modality : 'une image retirée')} », portée dans la référence actuelle par un recalage rigide <b>non validé : à vérifier</b>.</div>`
+            : '',
+          !A
+            ? '<div class="note warn">Fichiers dérivés absents ou illisibles (archive incomplète ?) : recalculez.</div>'
+            : '',
+          this.anatQcLine(an, 'notes'),
+        ].join(''),
+        warn = /class="note warn/.test(notes),
+        verdict = warn
+          ? '<span class="an-vd warn">à vérifier</span>'
+          : '<span class="an-vd ok" title="contrôle de qualité de la segmentation satisfaisant">contrôle satisfaisant</span>',
+        tech = [
+          `<div class="muted">${q.regions || '—'}/162 régions VEP · ${q.structures || 0} structures profondes · ${esc(an.code || '')}</div>`,
+          !stale && an.frame && an.frame.validated
+            ? `<div class="muted">tirée de « ${esc(frameIm ? frameIm.label || frameIm.modality : 'une image retirée')} », portée dans la référence actuelle par un recalage rigide validé</div>`
+            : '',
+          this.anatQcLine(an, 'tech'),
+          `<div class="muted">${(q.vertices || []).map(n => (n / 1000).toFixed(0) + ' k').join(' + ')} sommets · recalage gabarit ${fit.rms ? fit.rms.toFixed(1) + ' mm (' + fit.n + ' structures)' : '—'}${an.timings ? ' · ' + fmtS(an.timings.total) : ''} · calculée le ${esc(new Date(an.date).toLocaleDateString(SV.LOC))}</div>`,
+        ].join(''),
+        many = S.anatomyList(d).length > 1;
       box.innerHTML =
-        this.anatLibHtml() +
-        `<div class="an-sum"><div class="an-svc small">En service : <b>${esc(an.code || '')}</b> · ${esc(S.anatomyEpoch(d, an).text)} · <b>${q.regions || '—'}</b>/162 régions VEP · ${q.structures || 0} structures profondes</div>
-          ${this.anatQcLine(an)}
-          ${q.missing && q.missing.length ? `<div class="note warn">Régions non retrouvées : ${esc(q.missing.slice(0, 6).join(', '))}${q.missing.length > 6 ? '…' : ''} (lésion, résection, ou segmentation à vérifier dans les coupes)</div>` : ''}
-          ${stale ? '<div class="note warn">Calculée sur un autre T1 que la référence actuelle : à recalculer.</div>' : ''}${!stale && an.frame ? (im0 => `<div class="note${an.frame.validated ? '' : ' warn'}" title="Les surfaces, les régions et le passage en MNI sont ceux de l’image d’origine, placés dans le repère de la référence actuelle par le recalage rigide entre les deux images. Recalculer l’anatomie sur la référence actuelle la remplace.">Anatomie tirée de « ${esc(im0 ? im0.label || im0.modality : 'une image retirée')} », portée dans la référence actuelle par un recalage rigide${an.frame.validated ? ' validé' : ' <b>non validé : à vérifier</b>'}.</div>`)(S.byId(d.imaging, an.frame.imageId)) : ''}
-          ${!A ? '<div class="note warn">Fichiers dérivés absents ou illisibles (archive incomplète ?) : recalculez.</div>' : ''}
-          <details class="an-det"><summary class="muted small">détails du calcul</summary><div class="muted small">${(q.vertices || []).map(n => (n / 1000).toFixed(0) + ' k').join(' + ')} sommets · recalage gabarit ${fit.rms ? fit.rms.toFixed(1) + ' mm (' + fit.n + ' structures)' : '—'} · ${an.timings ? fmtS(an.timings.total) : ''} · calculée le ${esc(new Date(an.date).toLocaleDateString(SV.LOC))}</div></details></div>
+        (many || this.anatSources().length > 1 ? this.anatLibHtml({ rows: many }) : '') +
+        `<div class="an-sum"><div class="an-svc">Anatomie en service : <b>${esc(this.anatStatusName(an))}</b> — ${verdict}</div>
+          ${notes}
+          <details class="an-det"><summary class="muted small">Détails techniques</summary><div class="small">${tech}</div></details></div>
         <div class="btnrow"><button id="anShow" class="primary"${A ? '' : ' disabled'} title="anatomie en service en 3D, à côté des coupes (régions VEP en couleur) ; la parcellation dans les coupes se choisit dans « Multimodalité ▾ »">Voir en 3D</button>${this.segEditOpen ? `<button id="anFix" class="mini-btn"${A ? '' : ' disabled'} title="corriger la segmentation en service sur les coupes ; enregistrée comme nouvelle anatomie (l’actuelle reste gardée)">✎ corriger…</button>` : ''}<span class="spacer"></span><button id="anOther" class="mini-btn${this.ui.anOther ? ' on' : ''}" title="T1 à segmenter, régions lésionnelles, méthode : une nouvelle anatomie, gardée à côté">Nouvelle segmentation…</button></div>
         <div id="anOtherBox" class="an-other an-new"${this.ui.anOther ? '' : ' hidden'}>${newSeg('anO', 'anOGo', 'Calculer une nouvelle anatomie')}</div>`;
       $('anOther').onclick = () => {
@@ -1754,6 +1784,19 @@
           if (this.ui.screen === 'imaging' && this.loc3dToggle) this.loc3dToggle(true);
         };
       }
+    },
+    /** audit P26 : nom court de l'anatomie en service (« T1 pré-op du 14/09/2026 ») — l'époque nommée par l'utilisateur
+     *  si elle existe, sinon le type de l'image, son temps et sa date en clair (pas le libellé d'import, daté en ISO) */
+    anatStatusName(an) {
+      const d = this.dossier,
+        ep = S.anatomyEpoch(d, an),
+        im = S.anatomySource(d, an);
+      if (an.epoch || !im) return ep.text;
+      const tp =
+        { preop: 'pré-op', postimp: 'post-implantation', postop: 'post-op', followup: 'de suivi' }[im.timepoint] || '';
+      return [S.modalityText(im), tp, ep.date ? 'du ' + S.whenText(String(ep.date).slice(0, 10)) : '']
+        .filter(Boolean)
+        .join(' ');
     },
     /** retour du 15 déc. : onglet « MNI » de l'écran Imagerie — passage de l'anatomie en service vers le gabarit MNI 2009b
      *  (affine, non linéaire, recalage fin, gabarits de l'âge), séparé de la segmentation */

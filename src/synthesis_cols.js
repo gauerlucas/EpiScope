@@ -166,7 +166,7 @@
   Object.assign(A, M);
 
   const W = (name, fn) => {
-    if (typeof A[name] === 'function') SV.Hooks.wrap(A, name, fn, 'synthesis_cols');
+    if (typeof A[name] === 'function') SV.Ext.around(A, name, fn, 'synthesis_cols');
   };
   // Synthèse d'une phase 1 : les deux colonnes ; le tableau des crises d'avant (même contenu) n'est plus montré
   W('renderSzSynthesisView', function (orig, box, st) {

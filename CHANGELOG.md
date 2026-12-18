@@ -2,6 +2,25 @@
 
 EpiScope suit la numérotation sémantique (`MAJEUR.MINEUR.CORRECTIF`) : **1.0.x** pour les corrections, **1.x.0** pour les nouvelles fonctions, **2.0.0** si un changement oblige à migrer les dossiers ou casse une habitude de travail. Une version publiée n'est jamais modifiée : une correction donne une nouvelle version.
 
+## [4.0.1] — 2026-12-18
+
+Points de l'audit ergonomique repris le 17 décembre (P16, P25, P26, P27, P32).
+
+### Modifié
+
+- **Bilans** : l'étape d'un bilan (ambulatoire, phase 1, SEEG) est une pastille qui ouvre la liste des étapes datées ; « Supprimer ce bilan… » est dans ses détails (plus de ✕ sur la carte) ; le « ~ » d'un champ de date dit « date approximative » au survol.
+- **Anatomie du patient** : une ligne d'état (« Anatomie en service : T1 pré-op du … — contrôle satisfaisant » ou « à vérifier »), les alertes à suivre, un bouton principal « Voir en 3D » ; le compte des régions, les méthodes essayées, le recalage et le temps de calcul sont repliés dans « Détails techniques ». La liste « Anatomies du dossier » n'apparaît qu'à partir de deux anatomies.
+- **Coupes de l'écran Imagerie** : la barre d'outils tient sur une ligne ; le zoom (aussi Ctrl + molette), les options et, sans électrode, « Électrode ▾ » sont dans « ⋯ », où passent aussi les boutons qui ne tiennent pas dans une colonne étroite. La liste des images est plus étroite et se replie en bande (◂), réglage gardé par le poste.
+- **Rapport SEEG** : le traitement à l'admission est repris du dossier (traitement en cours au début de l'exploration, actuel ou de l'historique), affiché avec sa source ; « modifier » le corrige pour ce rapport seulement, « reprendre le dossier » efface la correction.
+
+### Corrigé
+
+- **Export anonymisé d'un patient** : la vignette d'une vidéo (une image de la vidéo, visages compris) ne sort plus avec l'archive ; la copie montre « vidéo non incluse · export anonymisé » et le dit à l'ouverture, au lieu d'un fichier absent.
+
+### Tests
+
+- `test_lot1712_ui.py` (nouveau), `test_treatment_at.mjs` (nouveau) ; `test_elec_check_real.py` et `test_imaging_pipeline.py` retirés (ils doublaient `test_anat_ui.py`, `test_ct_ui.py` et `test_imaging_panel.py`).
+
 ## [4.0.0] — 2026-12-17
 
 Refonte des données, des calculs et de l'interface. Détail technique lot par lot : `docs/HISTORIQUE_V4.md` ; méthode : `docs/V4.md`.

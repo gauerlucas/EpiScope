@@ -613,54 +613,59 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes : construction, croisements, couleurs
-  const bef0 = A.buildElectrodeFor,
-    cr0 = SV.Electrodes.crossings;
-  A.buildElectrodeFor = function (spec, space, geom) {
-    const e = bef0.apply(this, arguments);
-    if (!e) return e;
-    if (geom === 'real' || (hasReal(spec) && geom !== 'plan') || e.real === true) return e; // électrodes réelles : inchangées
-    const P = this.patientAnat,
-      sp = space || this.anatMode,
-      seg = !!(P && P.segVol);
-    try {
-      if (seg && spec.plan && spec.plan.tip) {
-        // trajectoire du patient (monde du T1), affichée sur le patient ou sur le gabarit
-        const ctx = this.trajCtx('patient');
-        if (!ctx) return e;
-        const c2 =
-          sp === 'patient' ? ctx : Object.assign({}, ctx, { toView: p => M4.apply(P.toTemplate, p[0], p[1], p[2]) });
-        const p = spec.plan,
-          d = unit(sub(p.entry, p.tip));
-        return Object.assign(this.trajElectrode(spec, c2, p.tip, d, p.snap || p.edited ? null : p.entry, e), {
-          space: sp,
-        });
-      }
-      if (seg && sp === 'patient') {
-        // schéma du gabarit porté sur le patient : entrée sur l'enveloppe du patient
-        const ctx = this.trajCtx('patient');
-        if (!ctx) return e;
-        const tipW = ctx.fromView(e.tip),
-          dW = unit(sub(ctx.fromView(add(e.tip, e.dir, 10)), tipW));
-        return this.trajElectrode(spec, ctx, tipW, dW, null, Object.assign({}, e, { issues: [] }));
-      }
-      if (spec.plan && spec.plan.tip) {
-        // trajectoire importée sans segmentation du patient : contrôles seulement
+  // ---------------------------------------------------------------- extensions (SV.Ext) : construction, croisements, couleurs
+  const cr0 = SV.Electrodes.crossings;
+  SV.Ext.around(
+    A,
+    'buildElectrodeFor',
+    function (next, spec, space, geom) {
+      const e = next();
+      if (!e) return e;
+      if (geom === 'real' || (hasReal(spec) && geom !== 'plan') || e.real === true) return e; // électrodes réelles : inchangées
+      const P = this.patientAnat,
+        sp = space || this.anatMode,
+        seg = !!(P && P.segVol);
+      try {
+        if (seg && spec.plan && spec.plan.tip) {
+          // trajectoire du patient (monde du T1), affichée sur le patient ou sur le gabarit
+          const ctx = this.trajCtx('patient');
+          if (!ctx) return e;
+          const c2 =
+            sp === 'patient' ? ctx : Object.assign({}, ctx, { toView: p => M4.apply(P.toTemplate, p[0], p[1], p[2]) });
+          const p = spec.plan,
+            d = unit(sub(p.entry, p.tip));
+          return Object.assign(this.trajElectrode(spec, c2, p.tip, d, p.snap || p.edited ? null : p.entry, e), {
+            space: sp,
+          });
+        }
+        if (seg && sp === 'patient') {
+          // schéma du gabarit porté sur le patient : entrée sur l'enveloppe du patient
+          const ctx = this.trajCtx('patient');
+          if (!ctx) return e;
+          const tipW = ctx.fromView(e.tip),
+            dW = unit(sub(ctx.fromView(add(e.tip, e.dir, 10)), tipW));
+          return this.trajElectrode(spec, ctx, tipW, dW, null, Object.assign({}, e, { issues: [] }));
+        }
+        if (spec.plan && spec.plan.tip) {
+          // trajectoire importée sans segmentation du patient : contrôles seulement
+          const ctx = this.trajCtx('template');
+          if (!ctx || !e.tip || !e.dir) return e;
+          const ev = evaluate(ctx, e.tip, e.dir, e.entry, this.hemiOfSpec(spec), e.contacts),
+            issues = (e.issues || []).concat(ev.issues.filter(i => !(e.issues || []).some(j => j.text === i.text)));
+          return Object.assign(e, { issues, incidence: ev.incidence, status: statusOf(issues), planned: true });
+        }
+        // schéma sur le gabarit : même règle (entrée sur l'enveloppe du gabarit, modèle d'après le trajet)
         const ctx = this.trajCtx('template');
         if (!ctx || !e.tip || !e.dir) return e;
-        const ev = evaluate(ctx, e.tip, e.dir, e.entry, this.hemiOfSpec(spec), e.contacts),
-          issues = (e.issues || []).concat(ev.issues.filter(i => !(e.issues || []).some(j => j.text === i.text)));
-        return Object.assign(e, { issues, incidence: ev.incidence, status: statusOf(issues), planned: true });
+        return this.trajElectrode(spec, ctx, e.tip, e.dir, null, Object.assign({}, e, { issues: [] }));
+      } catch (err) {
+        console.warn('trajectoire', err);
+        return e;
       }
-      // schéma sur le gabarit : même règle (entrée sur l'enveloppe du gabarit, modèle d'après le trajet)
-      const ctx = this.trajCtx('template');
-      if (!ctx || !e.tip || !e.dir) return e;
-      return this.trajElectrode(spec, ctx, e.tip, e.dir, null, Object.assign({}, e, { issues: [] }));
-    } catch (err) {
-      console.warn('trajectoire', err);
-      return e;
-    }
-  };
+    },
+    'plan_traj'
+  );
+
   // coupes IRM : les électrodes prévues y sont à la même place que dans la 3D (entrée sur l'enveloppe, modèle d'après le trajet)
   /** électrode prévue → { pts, tip, entry } dans le monde du T1, d'après sa construction (celle de la vue si c'est le schéma ouvert) */
   /** électrode prévue telle que construite pour la vue 3D, ramenée dans l'espace des coupes (monde du T1, ou gabarit MNI) */
@@ -683,49 +688,63 @@
     if (!tip || !entry) return null;
     return { pts: e.contacts.map(c => W(c.xyz)), tip, entry };
   };
-  const sw0 = A.specWorld;
-  if (sw0)
-    A.specWorld = function (spec, geom) {
-      if (geom === 'real' || (geom !== 'plan' && hasReal(spec)) || !(spec.target || (spec.plan && spec.plan.tip)))
-        return sw0.apply(this, arguments);
-      const w = this.planWorldOf(spec);
-      return w ? Object.assign({ name: spec.name }, w) : sw0.apply(this, arguments);
-    };
-  const we0 = A.worldElectrodes;
-  if (we0)
-    A.worldElectrodes = function () {
-      const r = we0.apply(this, arguments);
-      if (!r || !r.ex || !r.list) return r;
-      const cx = this.ctx && this.dossier && S.byId(this.dossier.explorations, this.ctx.explorationId),
-        specs =
-          r.ex === cx && this.state && (this.state.electrodes || []).length ? this.state.electrodes : r.ex.electrodes;
-      for (const it of r.list) {
-        if (it.kind !== 'planned') continue;
-        const spec = specs.find(s => s.id === it.id);
-        const w = spec && this.planWorldOf(spec);
-        if (w) Object.assign(it, w);
-      }
-      return r;
-    };
+  if (A.specWorld)
+    SV.Ext.around(
+      A,
+      'specWorld',
+      function (next, spec, geom) {
+        if (geom === 'real' || (geom !== 'plan' && hasReal(spec)) || !(spec.target || (spec.plan && spec.plan.tip)))
+          return next();
+        const w = this.planWorldOf(spec);
+        return w ? Object.assign({ name: spec.name }, w) : next();
+      },
+      'plan_traj'
+    );
+  if (A.worldElectrodes)
+    SV.Ext.around(
+      A,
+      'worldElectrodes',
+      function (next) {
+        const r = next();
+        if (!r || !r.ex || !r.list) return r;
+        const cx = this.ctx && this.dossier && S.byId(this.dossier.explorations, this.ctx.explorationId),
+          specs =
+            r.ex === cx && this.state && (this.state.electrodes || []).length ? this.state.electrodes : r.ex.electrodes;
+        for (const it of r.list) {
+          if (it.kind !== 'planned') continue;
+          const spec = specs.find(s => s.id === it.id);
+          const w = spec && this.planWorldOf(spec);
+          if (w) Object.assign(it, w);
+        }
+        return r;
+      },
+      'plan_traj'
+    );
+
   // enveloppes calculées en tâche de fond dès que l'anatomie du patient est prête (≈ 3 s, une fois par patient)
-  const bpa0 = A.buildPatientAnat;
-  if (bpa0)
-    A.buildPatientAnat = function () {
-      const P = bpa0.apply(this, arguments),
-        app = this;
-      if (P && P.segVol) {
-        const go = () => {
-          if (app.patientAnat === P && !P._hull)
-            try {
-              app.trajCtx('patient');
-            } catch (e) {
-              console.warn('enveloppe', e);
-            }
-        };
-        (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout: 8000 });
-      }
-      return P;
-    };
+  if (A.buildPatientAnat)
+    SV.Ext.around(
+      A,
+      'buildPatientAnat',
+      function (next) {
+        const P = next(),
+          app = this;
+        if (P && P.segVol) {
+          const go = () => {
+            if (app.patientAnat === P && !P._hull)
+              try {
+                app.trajCtx('patient');
+              } catch (e) {
+                console.warn('enveloppe', e);
+              }
+          };
+          (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout: 8000 });
+        }
+        return P;
+      },
+      'plan_traj'
+    );
+
   /** croisements : < 3 mm irréalisable, < 6 mm à revoir (électrodes prévues) ; état recalculé */
   SV.Electrodes.crossings = function (list) {
     cr0(list);

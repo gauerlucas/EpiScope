@@ -1925,8 +1925,15 @@
         app: (window.EPISCOPE_BRAND && window.EPISCOPE_BRAND.name) || 'EpiScope',
         patient: anon ? S.subjectLabel(d) : S.displayName(d),
       };
+      // 4.0.1 (retour de l'auteur sur P16) : la vignette d'une vidéo est une image tirée de la vidéo (visages) : laissée de
+      // côté avec elle
       const vids = new Set(
-        anon ? (d.gallery || []).filter(g => /^video\//.test(g.mime || '')).flatMap(g => [g.file]) : []
+        anon
+          ? (d.gallery || [])
+              .filter(g => /^video\//.test(g.mime || ''))
+              .flatMap(g => [g.file, g.thumb])
+              .filter(Boolean)
+          : []
       );
       for (const p of all) {
         if (!S.bundlePolicy(p, light)) continue;
@@ -1941,7 +1948,9 @@
       }
       if (anon && vids.size)
         d.gallery = d.gallery.map(g =>
-          vids.has(g.file) ? Object.assign({}, g, { file: '', missing: 'vidéo non incluse (export anonymisé)' }) : g
+          vids.has(g.file)
+            ? Object.assign({}, g, { file: '', thumb: '', missing: 'vidéo non incluse (export anonymisé)' })
+            : g
         );
       meta.skipped = skipped.length;
       files.unshift({ name: 'dossier.json', data: JSON.stringify(d, replacer) });

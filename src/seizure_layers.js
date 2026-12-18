@@ -79,34 +79,7 @@
         .filter(q => ids.has(q.id))
         .sort((a, b) => (this.quantMethodRank ? this.quantMethodRank(a) - this.quantMethodRank(b) : 0));
     },
-    renderSzQuant() {
-      const box = $('tab-szquant');
-      if (!box) return;
-      const sz = this.currentSeizure && this.currentSeizure();
-      if (!sz || !this.state) {
-        box.innerHTML = '<div class="hint">Ouvrez une crise.</div>';
-        return;
-      }
-      this.ensureSeeg();
-      const sets = this.szQuantSets(sz),
-        R = this.szRoles(),
-        onsetKeys = Object.keys(R).filter(k => R[k] === 'onset');
-      const agree = q => this.szQuantAgree(q);
-      box.innerHTML = `<div class="hint">Quantifications de l’onglet Analyses rattachées à <b>${esc(sz.label)}</b>, en plus de l’analyse visuelle (onglet Électrique). L’œil affiche le jeu dans la vue active (plots et régions colorés) ; un jeu ouvert montre ses valeurs, modifiables.</div>
-        ${
-          sets.length
-            ? `<div class="qx-list szq">${sets.map(q => `<div class="szq-row" data-q="${esc(q.id)}">${this.quantRowHtml(q)}${agree(q)}</div>`).join('')}</div>`
-            : `<div class="muted small" style="margin:10px 0">Aucun jeu pour cette crise : Analyses › tracé de la crise › EI, cEI, PEI, empreinte…</div>`
-        }
-        <div class="btnrow"><button class="mini-btn" data-a="an">Analyses ›</button></div>`;
-      box.querySelectorAll('.szq-row .qx-row').forEach(card => {
-        const q = sets.find(x => x.id === card.dataset.q);
-        if (q) this.quantRowBind(card, q);
-      });
-      box.querySelector('[data-a=an]').onclick = () => {
-        if (this.setWorkMode) this.setWorkMode('quant');
-      };
-    },
+    // renderSzQuant : seizure_panel.js
 
     // ---------------------------------------------------------------- coupes
     /** plots marqués de la crise par-dessus les électrodes des coupes */
@@ -143,7 +116,7 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes (explicites)
+  // ---------------------------------------------------------------- extensions (SV.Ext)
   /** peinture des régions des plots marqués ; coupes à jour quand les marques changent */
   SV.Ext.after(
     A,
@@ -179,7 +152,7 @@
     'seizure_layers'
   );
   /** onglet Quantifs : rendu à l'ouverture */
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'setTab',
     function (orig, tab) {
@@ -202,7 +175,7 @@
   );
   /** « Affichage ▾ » : cortex et plots de la crise SEEG */
   if (A.dispExtraHtml)
-    SV.Hooks.wrap(
+    SV.Ext.around(
       A,
       'dispExtraHtml',
       function (orig, ci) {
@@ -225,7 +198,7 @@
       'seizure_layers'
     );
   if (A.dispExtraBind)
-    SV.Hooks.wrap(
+    SV.Ext.around(
       A,
       'dispExtraBind',
       function (orig, panel, ci) {

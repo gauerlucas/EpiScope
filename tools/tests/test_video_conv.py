@@ -3,23 +3,38 @@
   - AVI (MPEG-4 part 2, illisible par le navigateur) : conversion par ffmpeg.wasm, téléchargé une fois (ici servi depuis
     une copie locale de @ffmpeg/core 0.12.10 à la place de cdn.jsdelivr.net), gardé dans IndexedDB ;
   - WebM Full HD (lisible, lourd) : version légère dans le navigateur (WebCodecs, ≤ 1280 × 720, son conservé).
-    python tools/tests/test_video_conv.py [dossier_ffmpeg_core_umd] [AVI] [WEBM]
+    python tools/tests/test_video_conv.py [dossier_ffmpeg_core_umd] [AVI] [WEBM]   (sans argument : @ffmpeg/core pris sur npm, vidéos fabriquées par ffmpeg)
 Vidéos de test synthétiques (ffmpeg lavfi : testsrc2 + sinusoïde)."""
-import os, sys, tempfile
+import atexit, os, shutil, subprocess, sys, tarfile, tempfile
 from playwright.sync_api import sync_playwright
+from ui_common import new_patient
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 URL = 'file://' + os.path.join(ROOT, 'dist', 'EpiScope.html')
 A = sys.argv[1:]
-CORE = A[0] if A else '/tmp/claude-0/npmx/core/package/dist/umd'
-AVI = A[1] if len(A) > 1 else '/tmp/claude-0/vid/test_mpeg4.avi'
-WEBM = A[2] if len(A) > 2 else '/tmp/claude-0/vid/test_fullhd.webm'
+TMP = tempfile.mkdtemp(prefix='vidconv_'); atexit.register(shutil.rmtree, TMP, True)
+def core_dir():
+    """@ffmpeg/core 0.12.10 (dist/umd) : dossier donné, sinon paquet npm déballé dans un répertoire temporaire"""
+    if A and os.path.isdir(A[0]): return A[0]
+    subprocess.run(['npm', 'pack', '@ffmpeg/core@0.12.10', '--silent'], cwd=TMP, check=True, shell=os.name == 'nt')
+    tgz = [x for x in os.listdir(TMP) if x.endswith('.tgz')][0]
+    with tarfile.open(os.path.join(TMP, tgz)) as t: t.extractall(TMP, filter='data')
+    return os.path.join(TMP, 'package', 'dist', 'umd')
+def video(i, name, args):
+    """vidéo synthétique (ffmpeg lavfi : mire testsrc2 + sinusoïde), sauf fichier donné"""
+    if len(A) > i and os.path.exists(A[i]): return A[i]
+    out = os.path.join(TMP, name)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y'] + args + [out], check=True)
+    return out
+CORE = core_dir()
+AVI = video(1, 'test_mpeg4.avi', ['-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=25:duration=8', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8', '-c:v', 'mpeg4', '-q:v', '5', '-c:a', 'libmp3lame'])
+WEBM = video(2, 'test_fullhd.webm', ['-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=25:duration=6', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6', '-c:v', 'libvpx', '-b:v', '4M', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libopus'])
 errs, fails, fetched = [], [], []
 def check(cond, msg):
     print(('ok   ' if cond else 'ÉCHEC ') + msg, flush=True)
     if not cond: fails.append(msg)
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), headless=True, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'], viewport={'width': 1400, 'height': 900})
+    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), headless=True, locale='fr-FR', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'], viewport={'width': 1400, 'height': 900})
     def serve(route):
         name = route.request.url.split('/')[-1]; fetched.append(name)
         route.fulfill(path=os.path.join(CORE, name), headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/wasm' if name.endswith('.wasm') else 'text/javascript'})
@@ -27,7 +42,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.set_default_timeout(60_000)
     pg.on('dialog', lambda d: d.accept(d.default_value or 'VIDEO-TEST') if d.type == 'prompt' else d.accept())
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
-    pg.goto(URL); pg.wait_for_timeout(2500); pg.click('#pNew'); pg.wait_for_timeout(800)
+    pg.goto(URL); pg.wait_for_timeout(2500); new_patient(pg)
     pg.evaluate("()=>SV.app.go({stage:'dossier', view:'galerie'})"); pg.wait_for_timeout(600)
     # AVI : illisible → ffmpeg
     pg.set_input_files('.gal-drop input[type=file]', AVI)

@@ -16,6 +16,7 @@ globalThis.SV = {
   },
 };
 const loadSrc = f => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+loadSrc('src/core.js');
 loadSrc('src/nifti.js');
 loadSrc('src/electrodes.js');
 loadSrc('src/plan_traj.js');

@@ -78,12 +78,9 @@
     });
   }
   for (const name of ['renderLocalisationView', 'renderElectrodeCard', 'renderInterictalView', 'renderExamsView']) {
-    const f = A[name];
-    if (typeof f !== 'function') continue;
-    A[name] = function (box) {
-      return box && box.nodeType === 1 && box.isConnected
-        ? keepScroll(box, () => f.apply(this, arguments))
-        : f.apply(this, arguments);
-    };
+    if (typeof A[name] !== 'function') continue;
+    SV.Ext.around(A, name, function (next, box) {
+      return box && box.nodeType === 1 && box.isConnected ? keepScroll(box, () => next()) : next();
+    });
   }
 })((window.SV = window.SV || {}));

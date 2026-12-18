@@ -250,7 +250,7 @@
       const el = p.querySelector('video'),
         url = await this.galleryMediaURL(g);
       if (!url) {
-        this.toast('Fichier de la vidéo introuvable dans le dossier', 4000);
+        this.toast(this.galleryAbsentText(g), 4000);
         return;
       }
       if (this._vid && this._vid.g.id !== g.id) el.pause();
@@ -398,16 +398,14 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes : le chrono, la frise et l'espace suivent la vidéo
+  // ---------------------------------------------------------------- extensions (SV.Ext) : le chrono, la frise et l'espace suivent la vidéo
   const A = SV.app,
     cn0 = A.chronoNow,
     ct0 = A.chronoToggle,
     cr0 = A.chronoReset,
     cg0 = A.chronoNudge,
     tp0 = A.togglePlay,
-    st0 = A.setTime,
-    oc0 = A.openContext,
-    dk0 = A.toggleDock;
+    st0 = A.setTime;
   A.chronoReset0 = cr0;
   A.chronoNow = function () {
     return this._vid ? this._vid.el.currentTime - this.videoT0() : cn0.apply(this, arguments);
@@ -447,19 +445,25 @@
     }
     return r;
   };
-  A.openContext = function (ctx) {
-    const was = this.ui.videoOn,
-      prev = this._vid && this._vid.sz;
-    const r = oc0.apply(this, arguments);
-    const sz = this.videoSeizure();
-    if (this._vid && (!sz || sz !== prev)) this.videoClose(true);
-    if (was && sz && !this._vid && ['semio', 'semioSeeg'].includes(this.ui.wm)) {
-      const g = this.videoLinked(sz);
-      if (g) this.videoOpen(g);
-    }
-    this.videoBtnSync();
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'openContext',
+    function (next, ctx) {
+      const was = this.ui.videoOn,
+        prev = this._vid && this._vid.sz;
+      const r = next();
+      const sz = this.videoSeizure();
+      if (this._vid && (!sz || sz !== prev)) this.videoClose(true);
+      if (was && sz && !this._vid && ['semio', 'semioSeeg'].includes(this.ui.wm)) {
+        const g = this.videoLinked(sz);
+        if (g) this.videoOpen(g);
+      }
+      this.videoBtnSync();
+      return r;
+    },
+    'video_annot'
+  );
+
   SV.Bus.on(
     'workmode:after',
     function (mode) {
@@ -473,12 +477,17 @@
     },
     'video_annot'
   );
-  if (dk0)
-    A.toggleDock = async function (on) {
-      on = on == null ? !this.ui.dock : !!on;
-      if (on && this._vid) this.videoClose();
-      return dk0.call(this, on);
-    };
+  if (A.toggleDock)
+    SV.Ext.around(
+      A,
+      'toggleDock',
+      async function (next, on) {
+        on = on == null ? !this.ui.dock : !!on;
+        if (on && this._vid) this.videoClose();
+        return next(on);
+      },
+      'video_annot'
+    );
 
   // bouton « Vidéo » (à côté de « Coupes IRM »), vitesse de la frise, Espace capturé avant le raccourci du chrono
   function boot() {

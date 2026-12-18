@@ -3981,20 +3981,25 @@
   };
   Object.assign(A, M);
 
-  // ================================================================ greffes
+  // ================================================================ extensions (SV.Ext)
   // diaporama : une diapositive « Imagerie de source » après la synthèse des crises de la phase 1, et après la SEEG
-  const ps0 = A.presentSeegSlides;
-  if (ps0)
-    A.presentSeegSlides = function (m, scope, ctx) {
-      const r = ps0.apply(this, arguments);
-      for (const ex of this.dossier.explorations)
-        if (ex.kind === 'seeg' && (ex.esi || []).length && (!ex.start || !m.date || ex.start <= m.date))
-          ctx.add(ex.label, 'Imagerie de source (SEEG)', (el, alive) => this.prEsi(el, ex, alive), {
-            short: 'Source SEEG',
-            key: 'esi:' + ex.id,
-          });
-      return r;
-    };
+  if (A.presentSeegSlides)
+    SV.Ext.around(
+      A,
+      'presentSeegSlides',
+      function (next, m, scope, ctx) {
+        const r = next();
+        for (const ex of this.dossier.explorations)
+          if (ex.kind === 'seeg' && (ex.esi || []).length && (!ex.start || !m.date || ex.start <= m.date))
+            ctx.add(ex.label, 'Imagerie de source (SEEG)', (el, alive) => this.prEsi(el, ex, alive), {
+              short: 'Source SEEG',
+              key: 'esi:' + ex.id,
+            });
+        return r;
+      },
+      'esi_ui'
+    );
+
   // contexte : une exploration autre que SEEG (Phase 1) porte aussi des tracés (EEG de scalp)
   // extraits de tracé enregistrés avant la v5.7 : refaits à l'ouverture du tracé (esiTraceUpgrade)
   SV.Ext.after(A, 'ieegOpen', function () {
@@ -4004,15 +4009,19 @@
       console.warn(e);
     }
   });
-  const ex0 = A.ieegEx;
-  A.ieegEx = function () {
-    const r = ex0.apply(this, arguments);
-    if (r) return r;
-    const d = this.dossier;
-    if (!d || !this.ctx) return null;
-    const c = ST.resolveCtx(d, this.ctx);
-    return c && c.exploration && c.exploration.kind !== 'seeg' ? c.exploration : null;
-  };
+  SV.Ext.around(
+    A,
+    'ieegEx',
+    function (next) {
+      const r = next();
+      if (r) return r;
+      const d = this.dossier;
+      if (!d || !this.ctx) return null;
+      const c = ST.resolveCtx(d, this.ctx);
+      return c && c.exploration && c.exploration.kind !== 'seeg' ? c.exploration : null;
+    },
+    'esi_ui'
+  );
   // Analyses : Phase 1 → cartes des tracés de scalp (SEEG : ieeg_ui.js)
   SV.Ext.guard(A, 'renderQuant', function () {
     const ex = this.ieegEx();
@@ -4126,201 +4135,213 @@
     }
   });
   // tracé : pointes détectées (▲ en haut de page), fenêtre du début de crise
-  const pw0 = A.ieegPaintWin;
-  A.ieegPaintWin = function (g, o) {
-    const V = this._iev;
-    if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return pw0 ? pw0.apply(this, arguments) : undefined;
-    const { X, x0, pw, TOP } = o;
-    if (V.meth === 'esp') {
-      const Lr = V.rec.esp && V.rec.esp.last;
-      if (!Lr) return;
-      const S = this.esiClSel(V),
-        cl = this.esiEvCluster(Lr),
-        bw = Math.max(0.175 * o.k, 6); // v2.1.0 : bande de 350 ms (≥ 12 px) centrée sur la pointe, trait fin sur la pointe
-      const C = this.esiCur(V),
-        cur = C ? C.i : -1;
-      Lr.events.forEach((e, i) => {
-        if (e.x) return;
-        const x = X(e.t);
-        if (x < x0 - bw || x > x0 + pw + bw) return;
-        const k = cl[i],
-          on = k >= 0 && S.has(k);
-        if (V.espOnly && !on) return;
-        const col = k >= 0 ? CL_PAL[k % CL_PAL.length] : '#9aa4b2';
-        if (on) {
-          g.fillStyle = rgba(col, V.light ? 0.16 : 0.13);
-          g.fillRect(x - bw, TOP, 2 * bw, o.H - TOP);
-          g.strokeStyle = rgba(col, 0.9);
-          g.lineWidth = 1;
-          g.beginPath();
-          g.moveTo(Math.round(x) + 0.5, TOP);
-          g.lineTo(Math.round(x) + 0.5, o.H);
-          g.stroke();
-        }
-        if (i === cur) {
-          g.strokeStyle = V.light ? 'rgba(20,35,58,0.85)' : 'rgba(255,255,255,0.9)';
-          g.lineWidth = 1.5;
-          g.strokeRect(x - bw, TOP + 1, 2 * bw, o.H - TOP - 2);
-          g.lineWidth = 1;
-        } // pointe courante (relecture)
-        glyph(g, e.m ? 'dia' : 'tri', x, TOP + 6, on ? 6 : 4, on ? col : rgba(col, k >= 0 ? 0.6 : 0.4));
-      });
-      if (V.espEdOpen && V.espEdTab === 'rm') {
-        g.strokeStyle = V.light ? 'rgba(20,35,58,0.55)' : 'rgba(233,238,246,0.55)';
-        g.lineWidth = 1.3;
-        Lr.events.forEach(e => {
-          if (!e.x || e.m) return;
-          const x = X(e.t);
-          if (x < x0 || x > x0 + pw) return;
-          g.beginPath();
-          g.moveTo(x - 4, TOP + 2);
-          g.lineTo(x + 4, TOP + 10);
-          g.moveTo(x + 4, TOP + 2);
-          g.lineTo(x - 4, TOP + 10);
-          g.stroke();
-        });
-        g.lineWidth = 1;
-      } // pointes retirées (liste ouverte)
-      const P = this.esiP('esp');
-      o.vline(P.start, 'rgba(255,214,10,0.6)', [6, 4], 'pointes');
-      o.vline(P.end, 'rgba(255,214,10,0.6)', [6, 4], '');
-      return;
-    }
-    const mk = V.rec.marks || {},
-      P = this.esiP(V.meth);
-    if (mk.onset == null) return;
-    const a = mk.onset + (+P.off || 0);
-    o.vline(a, COL.win, [6, 4], 'source');
-    o.vline(a + (+P.len || 2), COL.win, [6, 4], '');
-  };
-  const ow0 = A.ieegOvwWin;
-  A.ieegOvwWin = function (g, X, H) {
-    const V = this._iev;
-    if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return ow0 ? ow0.apply(this, arguments) : undefined;
-    if (V.meth === 'esp') {
-      const Lr = V.rec.esp && V.rec.esp.last;
-      if (Lr && Lr.pm) {
-        g.strokeStyle = 'rgba(255,214,10,0.55)';
-        g.lineWidth = 1;
-        g.beginPath();
-        Lr.pm.forEach((v, k) => {
-          const x = X(Lr.start + k + 0.5),
-            y = H - 2 - (v / 100) * (H - 6);
-          if (k) g.lineTo(x, y);
-          else g.moveTo(x, y);
-        });
-        g.stroke();
-      } // probabilité SpikeNet (maximum par seconde)
-      if (Lr) {
+  SV.Ext.around(
+    A,
+    'ieegPaintWin',
+    function (next, g, o) {
+      const V = this._iev;
+      if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return next();
+      const { X, x0, pw, TOP } = o;
+      if (V.meth === 'esp') {
+        const Lr = V.rec.esp && V.rec.esp.last;
+        if (!Lr) return;
         const S = this.esiClSel(V),
-          cl = this.esiEvCluster(Lr);
+          cl = this.esiEvCluster(Lr),
+          bw = Math.max(0.175 * o.k, 6); // v2.1.0 : bande de 350 ms (≥ 12 px) centrée sur la pointe, trait fin sur la pointe
+        const C = this.esiCur(V),
+          cur = C ? C.i : -1;
         Lr.events.forEach((e, i) => {
           if (e.x) return;
+          const x = X(e.t);
+          if (x < x0 - bw || x > x0 + pw + bw) return;
           const k = cl[i],
             on = k >= 0 && S.has(k);
           if (V.espOnly && !on) return;
-          g.fillStyle = k >= 0 ? rgba(CL_PAL[k % CL_PAL.length], on ? 0.95 : 0.45) : 'rgba(154,164,178,0.4)';
-          g.fillRect(X(e.t), H - (on ? 9 : 6), 1.2, on ? 8 : 5);
+          const col = k >= 0 ? CL_PAL[k % CL_PAL.length] : '#9aa4b2';
+          if (on) {
+            g.fillStyle = rgba(col, V.light ? 0.16 : 0.13);
+            g.fillRect(x - bw, TOP, 2 * bw, o.H - TOP);
+            g.strokeStyle = rgba(col, 0.9);
+            g.lineWidth = 1;
+            g.beginPath();
+            g.moveTo(Math.round(x) + 0.5, TOP);
+            g.lineTo(Math.round(x) + 0.5, o.H);
+            g.stroke();
+          }
+          if (i === cur) {
+            g.strokeStyle = V.light ? 'rgba(20,35,58,0.85)' : 'rgba(255,255,255,0.9)';
+            g.lineWidth = 1.5;
+            g.strokeRect(x - bw, TOP + 1, 2 * bw, o.H - TOP - 2);
+            g.lineWidth = 1;
+          } // pointe courante (relecture)
+          glyph(g, e.m ? 'dia' : 'tri', x, TOP + 6, on ? 6 : 4, on ? col : rgba(col, k >= 0 ? 0.6 : 0.4));
         });
-        g.fillStyle = V.light ? '#14233a' : '#fff';
-        Lr.events.forEach(e => {
-          if (!e.m || e.x) return;
-          const x = X(e.t);
-          g.beginPath();
-          g.moveTo(x, 1);
-          g.lineTo(x + 3, 4);
-          g.lineTo(x, 7);
-          g.lineTo(x - 3, 4);
-          g.fill();
-        });
+        if (V.espEdOpen && V.espEdTab === 'rm') {
+          g.strokeStyle = V.light ? 'rgba(20,35,58,0.55)' : 'rgba(233,238,246,0.55)';
+          g.lineWidth = 1.3;
+          Lr.events.forEach(e => {
+            if (!e.x || e.m) return;
+            const x = X(e.t);
+            if (x < x0 || x > x0 + pw) return;
+            g.beginPath();
+            g.moveTo(x - 4, TOP + 2);
+            g.lineTo(x + 4, TOP + 10);
+            g.moveTo(x + 4, TOP + 2);
+            g.lineTo(x - 4, TOP + 10);
+            g.stroke();
+          });
+          g.lineWidth = 1;
+        } // pointes retirées (liste ouverte)
+        const P = this.esiP('esp');
+        o.vline(P.start, 'rgba(255,214,10,0.6)', [6, 4], 'pointes');
+        o.vline(P.end, 'rgba(255,214,10,0.6)', [6, 4], '');
+        return;
       }
-      /* ajouts à la main : ◆ en haut de l'aperçu */ const P = this.esiP('esp');
-      g.strokeStyle = 'rgba(255,214,10,0.8)';
-      g.strokeRect(X(P.start) + 0.5, 1.5, Math.max(1, X(P.end) - X(P.start)), H - 3);
-    }
-  };
-  const mm0 = A.ieegMenuMeth;
-  A.ieegMenuMeth = function (items, t, d) {
-    const V = this._iev;
-    if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return mm0 ? mm0.apply(this, arguments) : undefined;
-    if (V.meth === 'esp') {
-      const P = this.esiP('esp'),
-        Lr = V.rec.esp && V.rec.esp.last;
-      items.push({ sep: true });
-      if (Lr && Lr.clusters.length) {
-        const cl = this.esiEvCluster(Lr),
-          tol = 8 / ((V.geo && V.geo.k) || 100),
-          near = Lr.events
-            .map((e, i) => [e, i])
-            .filter(([e, i]) => !e.x && cl[i] >= 0 && Math.abs(e.t - t) < Math.max(tol, 0.08))
-            .sort((p, q) => Math.abs(p[0].t - t) - Math.abs(q[0].t - t))[0];
-        if (near)
-          items.push({
-            label: near[0].m
-              ? `Supprimer l’ajout ◆ de ${clock(near[0].t)} (groupe ${cl[near[1]] + 1})`
-              : `Retirer la pointe de ${clock(near[0].t)} (groupe ${cl[near[1]] + 1})`,
-            danger: true,
-            run: () => this.esiSpikeRemove(near[1]),
+      const mk = V.rec.marks || {},
+        P = this.esiP(V.meth);
+      if (mk.onset == null) return;
+      const a = mk.onset + (+P.off || 0);
+      o.vline(a, COL.win, [6, 4], 'source');
+      o.vline(a + (+P.len || 2), COL.win, [6, 4], '');
+    },
+    'esi_ui'
+  );
+  SV.Ext.around(
+    A,
+    'ieegOvwWin',
+    function (next, g, X, H) {
+      const V = this._iev;
+      if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return next();
+      if (V.meth === 'esp') {
+        const Lr = V.rec.esp && V.rec.esp.last;
+        if (Lr && Lr.pm) {
+          g.strokeStyle = 'rgba(255,214,10,0.55)';
+          g.lineWidth = 1;
+          g.beginPath();
+          Lr.pm.forEach((v, k) => {
+            const x = X(Lr.start + k + 0.5),
+              y = H - 2 - (v / 100) * (H - 6);
+            if (k) g.lineTo(x, y);
+            else g.moveTo(x, y);
           });
-        const gone = Lr.events
-          .map((e, i) => [e, i])
-          .filter(([e]) => e.x && !e.m && Math.abs(e.t - t) < Math.max(tol, 0.08))[0];
-        if (gone)
-          items.push({
-            label: `Rétablir la pointe retirée de ${clock(gone[0].t)}`,
-            run: () => this.esiSpikeRestore(gone[1]),
+          g.stroke();
+        } // probabilité SpikeNet (maximum par seconde)
+        if (Lr) {
+          const S = this.esiClSel(V),
+            cl = this.esiEvCluster(Lr);
+          Lr.events.forEach((e, i) => {
+            if (e.x) return;
+            const k = cl[i],
+              on = k >= 0 && S.has(k);
+            if (V.espOnly && !on) return;
+            g.fillStyle = k >= 0 ? rgba(CL_PAL[k % CL_PAL.length], on ? 0.95 : 0.45) : 'rgba(154,164,178,0.4)';
+            g.fillRect(X(e.t), H - (on ? 9 : 6), 1.2, on ? 8 : 5);
           });
-        items.push({
-          label: `＋ Ajouter une pointe ici${V.espSel != null && Lr.clusters[V.espSel] ? ` (groupe ${V.espSel + 1})` : ''}`,
-          run: () => this.esiSpikeAdd(t),
-        });
-      } else
-        items.push({
-          label: '＋ Marquer une pointe ici (moyennage à la main, sans détection)',
-          run: () => this.esiSpikeManual(t),
-        });
-      items.push(
-        {
-          label: 'Début de la période des pointes ici',
-          run: () => {
-            P.start = t;
-            this.esiRender();
-            this.ieegDraw();
-          },
-        },
-        {
-          label: 'Fin de la période des pointes ici',
-          run: () => {
-            P.end = t;
-            this.esiRender();
-            this.ieegDraw();
-          },
+          g.fillStyle = V.light ? '#14233a' : '#fff';
+          Lr.events.forEach(e => {
+            if (!e.m || e.x) return;
+            const x = X(e.t);
+            g.beginPath();
+            g.moveTo(x, 1);
+            g.lineTo(x + 3, 4);
+            g.lineTo(x, 7);
+            g.lineTo(x - 3, 4);
+            g.fill();
+          });
         }
-      );
-    } else {
-      const P = this.esiP(V.meth),
-        mk = V.rec.marks || {};
-      if (mk.onset != null)
+        /* ajouts à la main : ◆ en haut de l'aperçu */ const P = this.esiP('esp');
+        g.strokeStyle = 'rgba(255,214,10,0.8)';
+        g.strokeRect(X(P.start) + 0.5, 1.5, Math.max(1, X(P.end) - X(P.start)), H - 3);
+      }
+    },
+    'esi_ui'
+  );
+  SV.Ext.around(
+    A,
+    'ieegMenuMeth',
+    function (next, items, t, d) {
+      const V = this._iev;
+      if (!V || !['esp', 'esz', 'src'].includes(V.meth)) return next();
+      if (V.meth === 'esp') {
+        const P = this.esiP('esp'),
+          Lr = V.rec.esp && V.rec.esp.last;
+        items.push({ sep: true });
+        if (Lr && Lr.clusters.length) {
+          const cl = this.esiEvCluster(Lr),
+            tol = 8 / ((V.geo && V.geo.k) || 100),
+            near = Lr.events
+              .map((e, i) => [e, i])
+              .filter(([e, i]) => !e.x && cl[i] >= 0 && Math.abs(e.t - t) < Math.max(tol, 0.08))
+              .sort((p, q) => Math.abs(p[0].t - t) - Math.abs(q[0].t - t))[0];
+          if (near)
+            items.push({
+              label: near[0].m
+                ? `Supprimer l’ajout ◆ de ${clock(near[0].t)} (groupe ${cl[near[1]] + 1})`
+                : `Retirer la pointe de ${clock(near[0].t)} (groupe ${cl[near[1]] + 1})`,
+              danger: true,
+              run: () => this.esiSpikeRemove(near[1]),
+            });
+          const gone = Lr.events
+            .map((e, i) => [e, i])
+            .filter(([e]) => e.x && !e.m && Math.abs(e.t - t) < Math.max(tol, 0.08))[0];
+          if (gone)
+            items.push({
+              label: `Rétablir la pointe retirée de ${clock(gone[0].t)}`,
+              run: () => this.esiSpikeRestore(gone[1]),
+            });
+          items.push({
+            label: `＋ Ajouter une pointe ici${V.espSel != null && Lr.clusters[V.espSel] ? ` (groupe ${V.espSel + 1})` : ''}`,
+            run: () => this.esiSpikeAdd(t),
+          });
+        } else
+          items.push({
+            label: '＋ Marquer une pointe ici (moyennage à la main, sans détection)',
+            run: () => this.esiSpikeManual(t),
+          });
         items.push(
-          { sep: true },
           {
-            label: 'Fenêtre de source à partir d’ici',
+            label: 'Début de la période des pointes ici',
             run: () => {
-              P.off = Math.round((t - mk.onset) * 10) / 10;
+              P.start = t;
+              this.esiRender();
+              this.ieegDraw();
+            },
+          },
+          {
+            label: 'Fin de la période des pointes ici',
+            run: () => {
+              P.end = t;
               this.esiRender();
               this.ieegDraw();
             },
           }
         );
-    }
-    if (d && mm0) {
-      const ex = ((V.rec.ei && V.rec.ei.excluded) || []).includes(d.name);
-      items.push({
-        label: ex ? `Réintégrer ${d.name}` : `Exclure ${d.name} des calculs (artefact)`,
-        run: () => this.ieegExclude(d.name, !ex),
-      });
-    }
-  };
+      } else {
+        const P = this.esiP(V.meth),
+          mk = V.rec.marks || {};
+        if (mk.onset != null)
+          items.push(
+            { sep: true },
+            {
+              label: 'Fenêtre de source à partir d’ici',
+              run: () => {
+                P.off = Math.round((t - mk.onset) * 10) / 10;
+                this.esiRender();
+                this.ieegDraw();
+              },
+            }
+          );
+      }
+      if (d) {
+        const ex = ((V.rec.ei && V.rec.ei.excluded) || []).includes(d.name);
+        items.push({
+          label: ex ? `Réintégrer ${d.name}` : `Exclure ${d.name} des calculs (artefact)`,
+          run: () => this.ieegExclude(d.name, !ex),
+        });
+      }
+    },
+    'esi_ui'
+  );
   // relecture : clic sur une pointe (▲ au-dessus du tracé) ; [ ] : précédente / suivante ; Suppr : retirer la pointe courante ; Ctrl+Z : annuler
   A.ieegClickMeth = function (p) {
     const V = this._iev,
@@ -4376,19 +4397,24 @@
     }
   });
   // anatomie changée (gabarit ↔ patient) : la source affichée est recalculée dans la nouvelle anatomie
-  const sa0 = A.setAnatomy;
-  A.setAnatomy = function () {
-    const r = sa0.apply(this, arguments),
-      L0 = this._esiLast,
-      EO = this._esiElecOnly;
-    if (this._pres) return r; /* diaporama : rien à recalculer, chaque page calcule ce qu'elle montre */
-    if (L0 && this.viewer && L0.H.atlas !== this.viewer.atlas) setTimeout(() => this.esiRecompute(), 50);
-    else if (EO) {
-      this._esiElecOnly = null;
-      setTimeout(() => this.esiElecOnly(EO.rec), 50);
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'setAnatomy',
+    function (next) {
+      const r = next(),
+        L0 = this._esiLast,
+        EO = this._esiElecOnly;
+      if (this._pres) return r; /* diaporama : rien à recalculer, chaque page calcule ce qu'elle montre */
+      if (L0 && this.viewer && L0.H.atlas !== this.viewer.atlas) setTimeout(() => this.esiRecompute(), 50);
+      else if (EO) {
+        this._esiElecOnly = null;
+        setTimeout(() => this.esiElecOnly(EO.rec), 50);
+      }
+      return r;
+    },
+    'esi_ui'
+  );
+
   // portée : carte, dipôle et scalp quittent la vue avec leur contexte (autre vue que Analyses, autre exploration, autre dossier)
   SV.Bus.on(
     'scope:applied',
@@ -4409,13 +4435,18 @@
     },
     'esi_ui'
   );
-  const ui0 = A.updateImagingLayers;
-  if (ui0)
-    A.updateImagingLayers = async function () {
-      const r = await ui0.apply(this, arguments);
-      if (this.esiSlices) this.esiSlices();
-      return r;
-    };
+  if (A.updateImagingLayers)
+    SV.Ext.around(
+      A,
+      'updateImagingLayers',
+      async function (next) {
+        const r = await next();
+        if (this.esiSlices) this.esiSlices();
+        return r;
+      },
+      'esi_ui'
+    );
+
   for (const k of ['openDossier', 'closeDossier'])
     if (A[k])
       SV.Ext.guard(A, k, function () {

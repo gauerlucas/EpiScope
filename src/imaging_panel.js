@@ -275,7 +275,8 @@
         this._slvSnap != null &&
         this.slvDisplay(this.ui.slv) !== this._slvSnap
       )
-        this.touch(); // réglages modifiés : enregistrés avec le dossier
+        // réglages des coupes = état d'affichage (S.viewOf : d.sliceViews), enregistré à part du dossier, sans ligne de journal
+        this.scheduleSave();
       this._slvKey = key;
       let st = V[key];
       if (!st) {
@@ -845,6 +846,7 @@
         tpl && !(this.patientAnat && this.patientAnat.toTemplate)
           ? ''
           : `<button class="mini-btn" data-a="layers" title="image de base, superpositions, électrodes, ROI, fenêtres">Calques ▾</button>`;
+      const hasElec = !compact && !!(this.worldElectrodes && (this.worldElectrodes().list || []).length);
       const elecH = `<button class="mini-btn${E ? ' on' : ''}" data-a="elec" title="aligner les coupes sur une électrode (vérification)">Électrode ▾</button>`;
       const nMulti = [
         st.labels && st.labels !== 'none',
@@ -881,9 +883,11 @@
             : '';
         bar.innerHTML = `${spaceH}${quickH}${E ? `<span class="ip-elec ip-pairnav"><button class="mini-btn" data-a="prev" title="${st.pair ? 'paire précédente' : 'plot précédent'} (←)">◀</button><b class="ip-pair">${esc(lab)}</b><button class="mini-btn" data-a="next" title="${st.pair ? 'paire suivante' : 'plot suivant'} (→)">▶</button>${planC ? '<button class="mini-btn" data-a="ortho" title="revenir aux coupes axiale, coronale, sagittale">✕</button>' : ''}</span>` : ''}${orH}${modeH}${zoomH}${resetH}${layersH}<span class="spacer"></span>${pngH}<button class="mini-btn" data-a="more" title="autres outils : ROI, parcellation, radiologique, contours, électrode, coupes axiale / coronale / sagittale">⋯</button>`;
       } else
-        bar.innerHTML = `${spaceH}${quickH}${modeH}${zoomH}${resetH}${layersH}${multiH}${elecH}
+        // audit P27 : une seule ligne — zoom (aussi Ctrl + molette), options et, sans électrode dans le dossier, « Électrode ▾ »
+        // passent dans « ⋯ » ; chaque icône a son infobulle
+        bar.innerHTML = `${spaceH}${quickH}${modeH}${resetH}${layersH}${multiH}${hasElec || E ? elecH : ''}
         ${E ? `<span class="ip-elec"><b>${esc(E.name)}</b> <span class="muted">${{ real: 'réelle', detected: 'détectée', planned: 'prévue' }[E.kind]}</span> <button class="mini-btn" data-a="prev" title="plot précédent (←)">◀</button> plot <b class="ip-k">${st.elecK + 1}</b>/${E.pts.length} <button class="mini-btn" data-a="next" title="plot suivant (→)">▶</button>${this.locEditable && this.locEditable(E) ? `<button class="mini-btn${this.ui.plotEdit ? ' on primary' : ''}" data-a="pedit" title="éditer les plots dans les coupes : glisser un anneau pour le déplacer, cliquer ailleurs pour ajouter un plot, clic droit sur un anneau pour le retirer">✎ plots</button>${this.ui.plotEdit && this.locUndoN && this.locUndoN() ? `<button class="mini-btn" data-a="pundo" title="annuler la dernière modification des plots">↶</button>` : ''}` : ''}<button class="mini-btn" data-a="ortho" title="revenir aux coupes axiale, coronale, sagittale">✕ axial/cor/sag</button></span>` : ''}
-        <span class="spacer"></span>${pngH}${optH}`;
+        <span class="spacer"></span>${pngH}<button class="mini-btn" data-a="more" title="autres outils : zoom, options des coupes${hasElec || E ? '' : ', aligner sur une électrode'}">⋯</button>`;
       const bind = (root, inMenu) => {
         const act = a => root.querySelector(`[data-a=${a}]`),
           on = (a, f) => {
@@ -1056,12 +1060,52 @@
         }
       };
       bind(bar, false);
+      // audit P27 : une seule ligne — si la barre déborde (colonne étroite), Capture, Multimodalité, Calques puis les
+      // préréglages passent dans « ⋯ » (les nœuds y sont déplacés avec leurs gestionnaires) ; relu quand la largeur change
+      const moved = [];
+      if (!compact && !E && bar.offsetWidth) {
+        const wraps = () => {
+          const k = [...bar.children].filter(c => c.offsetWidth);
+          return k.length > 1 && k[k.length - 1].offsetTop > k[0].offsetTop + 4;
+        };
+        const order = [
+          bar.querySelector('[data-a=shot]'),
+          bar.querySelector('[data-a=multi]'),
+          bar.querySelector('[data-a=layers]'),
+          bar.querySelector('.ip-quick'),
+        ].filter(b => b && b.offsetWidth);
+        while (wraps() && order.length) {
+          const el = order.shift();
+          el.remove();
+          moved.push(el);
+        }
+      }
+      if (!bar._ipRO && window.ResizeObserver) {
+        let w0 = bar.offsetWidth,
+          tm = 0;
+        bar._ipRO = new ResizeObserver(() => {
+          if (!bar.isConnected || Math.abs(bar.offsetWidth - w0) < 8) return;
+          w0 = bar.offsetWidth;
+          clearTimeout(tm);
+          tm = setTimeout(() => {
+            if (bar.isConnected && this._ipHost && this._ipHost.contains(bar)) this.renderImagingBar();
+          }, 150);
+        });
+        bar._ipRO.observe(bar);
+      }
       const more = bar.querySelector('[data-a=more]');
       if (more)
         more.onclick = () => {
           const panel = h('div', 'cell-panel ip-more');
-          panel.innerHTML = `<div class="ctx-head">Coupes · autres outils</div><div class="row"><span>Affichage</span>${multiH}${optH}</div><div class="row"><span>Électrode</span>${elecH}<button class="mini-btn" data-a="ortho" title="revenir aux coupes axiale, coronale, sagittale">✕ coupes axiale / coronale / sagittale</button></div>`;
+          panel.innerHTML = compact
+            ? `<div class="ctx-head">Coupes · autres outils</div><div class="row"><span>Affichage</span>${multiH}${optH}</div><div class="row"><span>Électrode</span>${elecH}<button class="mini-btn" data-a="ortho" title="revenir aux coupes axiale, coronale, sagittale">✕ coupes axiale / coronale / sagittale</button></div>`
+            : `<div class="ctx-head">Coupes · autres outils</div><div class="row"><span>Zoom</span>${zoomH}<span class="muted small">aussi Ctrl + molette</span></div><div class="row"><span>Options</span>${optH.replace('>⚙<', '>⚙ options des coupes<')}</div>${hasElec || E ? '' : `<div class="row"><span>Électrode</span>${elecH}</div>`}`;
           bind(panel, true);
+          if (moved.length) {
+            const row = h('div', 'row ip-moved', '<span>Aussi</span>');
+            for (const n of moved) row.appendChild(n);
+            panel.insertBefore(row, panel.children[1] || null);
+          }
           const r = more.getBoundingClientRect();
           this.popupMenu([{ node: panel }], r.right - 380, r.bottom + 4);
         };

@@ -147,18 +147,22 @@
   };
   Object.assign(SV.app, M);
   // la vue 3D change d'anatomie : le volet la suit (le choix fait dans le volet est oublié)
-  const sa0 = SV.app.setAnatomy;
-  if (sa0)
-    SV.app.setAnatomy = function () {
-      const before = this.anatMode;
-      if (arguments[0] !== before) this._sl3Cursor = null; // curseur des coupes 3D : autre espace
-      const r = sa0.apply(this, arguments);
-      if (before !== this.anatMode) {
-        this.ui.dockSpace = null;
-        const dock = $('sliceDock');
-        if (this.ui.dock && dock && this._ipHost === dock && this.dockSpace() !== this._ipSpace)
-          this.mountImagingPanel(dock);
-      }
-      return r;
-    };
+  if (SV.app.setAnatomy)
+    SV.Ext.around(
+      SV.app,
+      'setAnatomy',
+      function (next, mode) {
+        const before = this.anatMode;
+        if (mode !== before) this._sl3Cursor = null; // curseur des coupes 3D : autre espace
+        const r = next();
+        if (before !== this.anatMode) {
+          this.ui.dockSpace = null;
+          const dock = $('sliceDock');
+          if (this.ui.dock && dock && this._ipHost === dock && this.dockSpace() !== this._ipSpace)
+            this.mountImagingPanel(dock);
+        }
+        return r;
+      },
+      'slice_space'
+    );
 })((window.SV = window.SV || {}));

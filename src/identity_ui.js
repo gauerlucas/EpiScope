@@ -235,7 +235,7 @@
   }
 
   // carte du patient : zone « Identité » en tête, liée à d.identity
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'renderDxPatient',
     function (orig) {
@@ -289,7 +289,7 @@
     'identity_ui'
   );
   // Patients : bouton « Réglages » de la bibliothèque
-  SV.Hooks.wrap(
+  SV.Ext.around(
     A,
     'renderPatients',
     async function (orig) {

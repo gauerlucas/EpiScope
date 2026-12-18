@@ -2395,9 +2395,7 @@
   SV.Ext.point(A, 'ieegMethRender');
   SV.Ext.point(A, 'ieegMethList');
 
-  // greffes : exclusions → méthodes à jour ; fermeture → calculs annulés
-  const exc0 = A.ieegExclude,
-    exc1 = A.ieegExcludeContacts;
+  // extensions (SV.Ext) : exclusions → méthodes à jour ; fermeture → calculs annulés
   const after = function () {
     const V = this._iev;
     if (!V) return;
@@ -2410,17 +2408,29 @@
   A.ieegAfterExcl = function () {
     after.call(this);
   };
-  A.ieegExclude = function () {
-    const r = exc0.apply(this, arguments);
-    this.ieegAfterExcl();
-    return r;
-  };
-  if (exc1)
-    A.ieegExcludeContacts = function () {
-      const r = exc1.apply(this, arguments);
+  SV.Ext.around(
+    A,
+    'ieegExclude',
+    function (next) {
+      const r = next();
       this.ieegAfterExcl();
       return r;
-    };
+    },
+    'ieeg_methods_ui'
+  );
+
+  if (A.ieegExcludeContacts)
+    SV.Ext.around(
+      A,
+      'ieegExcludeContacts',
+      function (next) {
+        const r = next();
+        this.ieegAfterExcl();
+        return r;
+      },
+      'ieeg_methods_ui'
+    );
+
   SV.Ext.guard(A, 'ieegClose', function () {
     const V = this._iev;
     if (V && V.mpool) {
@@ -2429,15 +2439,19 @@
     }
   });
   // EI recalculé (réglages, détections à la main) : cEI recombiné
-  const run0 = A.ieegRunEI;
-  A.ieegRunEI = function (view) {
-    const r = run0.apply(this, arguments);
-    try {
-      const V = this._iev;
-      if (V && V.rec.cei && V.rec.cei.last && V.rec.cei.last.out) this.ieegCEIRecombine(view !== true);
-    } catch (e) {
-      console.warn(e);
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'ieegRunEI',
+    function (next, view) {
+      const r = next();
+      try {
+        const V = this._iev;
+        if (V && V.rec.cei && V.rec.cei.last && V.rec.cei.last.out) this.ieegCEIRecombine(view !== true);
+      } catch (e) {
+        console.warn(e);
+      }
+      return r;
+    },
+    'ieeg_methods_ui'
+  );
 })(window.SV);

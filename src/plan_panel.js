@@ -787,11 +787,8 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
-  const A = SV.app,
-    pah0 = A.planApplyHandle,
-    poh0 = A.planOnHandle,
-    op0 = A.onPick;
+  // ---------------------------------------------------------------- extensions (SV.Ext)
+  const A = SV.app;
   SV.Ext.guard(A, 'renderElectrodes', function () {
     if (this.ui.wm === 'plan' && this.ui.screen === 'work' && this.vol) {
       this.renderPlanElectrodes();
@@ -799,21 +796,33 @@
     }
   });
   // poignées sur l'anatomie du patient : l'électrode du schéma devient une trajectoire du patient, entrée collée à l'enveloppe
-  if (pah0)
-    A.planApplyHandle = function (spec) {
-      if (this.trajSpace() === 'patient') {
-        this.planToPatient(spec);
-        if (spec.plan) spec.plan.snap = true;
-      }
-      return pah0.apply(this, arguments);
-    };
-  if (poh0)
-    A.planOnHandle = function (eid) {
-      const r = poh0.apply(this, arguments),
-        spec = this.planSpec(eid);
-      if (spec) this.planStoreEntry(spec);
-      return r;
-    };
+  if (A.planApplyHandle)
+    SV.Ext.around(
+      A,
+      'planApplyHandle',
+      function (next, spec) {
+        if (this.trajSpace() === 'patient') {
+          this.planToPatient(spec);
+          if (spec.plan) spec.plan.snap = true;
+        }
+        return next();
+      },
+      'plan_panel'
+    );
+
+  if (A.planOnHandle)
+    SV.Ext.around(
+      A,
+      'planOnHandle',
+      function (next, eid) {
+        const r = next(),
+          spec = this.planSpec(eid);
+        if (spec) this.planStoreEntry(spec);
+        return r;
+      },
+      'plan_panel'
+    );
+
   // clic sur les coupes / la 3D en mode « Au clic » (cortex = entrée, coupes et structures profondes = cible)
   SV.Ext.guard(A, 'onSlicePick', function (p) {
     if (this.ui.planTarget && this.ui.wm === 'plan') {
@@ -821,18 +830,24 @@
       return true;
     }
   });
-  A.onPick = function (r, kind) {
-    if (kind === 'click' && this.ui.planTarget && this.ui.wm === 'plan') {
-      const lp = this.viewer && this.viewer.lastPick;
-      if (lp && (lp.kind === 'contact' || lp.kind === 'electrode')) return op0.apply(this, arguments);
-      if (lp && lp.point) {
-        if (lp.kind === 'surface') this.planEntryAt(lp.point);
-        else this.planTargetAt(lp.point, '3d');
-        return;
+  SV.Ext.around(
+    A,
+    'onPick',
+    function (next, r, kind) {
+      if (kind === 'click' && this.ui.planTarget && this.ui.wm === 'plan') {
+        const lp = this.viewer && this.viewer.lastPick;
+        if (lp && (lp.kind === 'contact' || lp.kind === 'electrode')) return next();
+        if (lp && lp.point) {
+          if (lp.kind === 'surface') this.planEntryAt(lp.point);
+          else this.planTargetAt(lp.point, '3d');
+          return;
+        }
       }
-    }
-    return op0.apply(this, arguments);
-  };
+      return next();
+    },
+    'plan_panel'
+  );
+
   SV.Ext.after(A, 'sliceMarkers', function () {
     if (this.slices && this.ui.planTarget && this.ui.wm === 'plan') {
       this.slices.onPick = p => this.onSlicePick(p);
@@ -840,18 +855,23 @@
     }
   });
   // proposition : pas de doublon d'une électrode gardée (même nom = même trajectoire conventionnelle)
-  const pe0 = A.proposeElectrodes;
-  A.proposeElectrodes = function () {
-    const r = pe0.apply(this, arguments),
-      st = this.state.electrodes || [],
-      man = new Set(st.filter(e => !e.auto).map(e => e.name));
-    const keep = st.filter(e => !e.auto || !man.has(e.name));
-    if (keep.length !== st.length) {
-      this.state.electrodes = keep;
-      this.rebuildElectrodes();
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'proposeElectrodes',
+    function (next) {
+      const r = next(),
+        st = this.state.electrodes || [],
+        man = new Set(st.filter(e => !e.auto).map(e => e.name));
+      const keep = st.filter(e => !e.auto || !man.has(e.name));
+      if (keep.length !== st.length) {
+        this.state.electrodes = keep;
+        this.rebuildElectrodes();
+      }
+      return r;
+    },
+    'plan_panel'
+  );
+
   // « Au clic » : le cortex et les structures profondes restent cliquables dans l'onglet Électrodes (filtre SEEG levé)
   const ist0 = A.isSeegTab;
   A.isSeegTab = function () {
@@ -859,18 +879,28 @@
     return ist0.apply(this, arguments);
   };
   // pose orthogonale au clic (ancien mode « + au clic ») : même règle que le point d'entrée de « Au clic »
-  const aep0 = A.addElectrodeAtPoint;
-  A.addElectrodeAtPoint = function (P) {
-    if (this.ui.wm === 'plan' && this.ui.screen === 'work' && P) return this.planEntryAt(P);
-    return aep0.apply(this, arguments);
-  };
+  SV.Ext.around(
+    A,
+    'addElectrodeAtPoint',
+    function (next, P) {
+      if (this.ui.wm === 'plan' && this.ui.screen === 'work' && P) return this.planEntryAt(P);
+      return next();
+    },
+    'plan_panel'
+  );
+
   // électrode choisie dans la liste (ou en 3D) : les coupes du volet se centrent sur sa pointe
-  const se0 = A.selectElectrode;
-  A.selectElectrode = function (id) {
-    const r = se0.apply(this, arguments);
-    if (this.ui.selElec === id && this.ui.tab === 'electrodes') this.planFollowSlices(id);
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'selectElectrode',
+    function (next, id) {
+      const r = next();
+      if (this.ui.selElec === id && this.ui.tab === 'electrodes') this.planFollowSlices(id);
+      return r;
+    },
+    'plan_panel'
+  );
+
   A.planFollowSlices = function (id) {
     const S3 = this.slices;
     if (!S3 || !this.ui.dock || this._ipHost !== $('sliceDock')) return;

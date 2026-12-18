@@ -353,16 +353,21 @@
   };
   Object.assign(SV.app, M);
   // la liste redessinée (nom, modèle, plots, sélection) : la 3D suit
-  const rl0 = SV.app.renderLocList;
-  if (rl0)
-    SV.app.renderLocList = function () {
-      const r = rl0.apply(this, arguments);
-      if (this.ui.screen === 'loc' && this._loc3d) {
-        clearTimeout(this._l3t);
-        this._l3t = setTimeout(() => this.loc3dScene(), 60);
-      }
-      return r;
-    };
+  if (SV.app.renderLocList)
+    SV.Ext.around(
+      SV.app,
+      'renderLocList',
+      function (next) {
+        const r = next();
+        if (this.ui.screen === 'loc' && this._loc3d) {
+          clearTimeout(this._l3t);
+          this._l3t = setTimeout(() => this.loc3dScene(), 60);
+        }
+        return r;
+      },
+      'loc3d'
+    );
+
   SV.Bus.on(
     'nav:after',
     function () {

@@ -723,7 +723,7 @@
   };
   Object.assign(A, M);
 
-  // greffes : bouton « Tracé », mode Analyses, jeu affiché changé
+  // extensions (SV.Ext) : bouton « Tracé », mode Analyses, jeu affiché changé
   SV.Bus.on(
     'workmode:after',
     function (mode) {
@@ -792,24 +792,29 @@
     'quant_trace'
   );
   // temps de la crise (frise, lecture, vidéo) → barre de lecture du tracé de la crise
-  const st0 = A.setTime;
-  if (st0)
-    A.setTime = function (t) {
-      const r = st0.apply(this, arguments),
-        T = this._tr;
-      if (T && !T.el.hidden && T.mem && (this.ui.wm === 'semioSeeg' || this.ui.wm === 'semio')) {
-        const u = this.traceSzTime(t);
-        if (u != null) {
-          T.tCur = u;
-          if (u < T.t0 || u > T.t0 + T.page) {
-            T.t0 = this.traceClampT(u - T.page * 0.1);
-            T.pageKey = null;
+  if (A.setTime)
+    SV.Ext.around(
+      A,
+      'setTime',
+      function (next, t) {
+        const r = next(),
+          T = this._tr;
+        if (T && !T.el.hidden && T.mem && (this.ui.wm === 'semioSeeg' || this.ui.wm === 'semio')) {
+          const u = this.traceSzTime(t);
+          if (u != null) {
+            T.tCur = u;
+            if (u < T.t0 || u > T.t0 + T.page) {
+              T.t0 = this.traceClampT(u - T.page * 0.1);
+              T.pageKey = null;
+            }
+            this.traceDraw();
           }
-          this.traceDraw();
         }
-      }
-      return r;
-    };
+        return r;
+      },
+      'quant_trace'
+    );
+
   function boot() {
     const dock = $('btnDock');
     if (!dock || $('btnTrace')) return;

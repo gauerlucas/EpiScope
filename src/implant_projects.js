@@ -316,34 +316,38 @@
   };
   Object.assign(SV.app, M);
 
-  // ---------------------------------------------------------------- greffes
-  const A = SV.app,
-    ih0 = A.implantHeader,
-    sb0 = A.renderSubbar;
+  // ---------------------------------------------------------------- extensions (SV.Ext)
+  const A = SV.app;
   /** en-tête du schéma d'une SEEG : projet ouvert (menu Projet ▾) et calques ; le menu d'import y est repris */
-  A.implantHeader = function () {
-    const box = ih0.apply(this, arguments),
-      d = this.dossier,
-      ex = d && this.ctx && S.byId(d.explorations, this.ctx.explorationId);
-    if (!box || !ex) return box;
-    const lb = this.implantLayerButton(ex);
-    if (ex.kind === 'seeg') {
-      const imp = box.querySelector('.ih-imp');
-      if (imp) imp.closest('.ih-r') ? imp.closest('.ih-r').remove() : imp.remove();
-      const P = S.projectsOf(ex),
-        cur = P.find(p => p.active),
-        locked = S.projectLocked(ex);
-      // ligne v4 : le choix du projet et les calques sont sur la carte « Schémas d'implantation » (implant_schemes.js), plus ici
-    } else if (lb) {
-      const row = h('div', 'ih-proj', `<span class="spacer"></span>${lb}`);
-      box.appendChild(row);
-    }
-    const lbt = box.querySelector('[data-a=layers]');
-    if (lbt)
-      lbt.onclick = e =>
-        this.implantLayerMenu(ex, e.currentTarget, () => this.renderElectrodes && this.renderElectrodes());
-    return box;
-  };
+  SV.Ext.around(
+    A,
+    'implantHeader',
+    function (next) {
+      const box = next(),
+        d = this.dossier,
+        ex = d && this.ctx && S.byId(d.explorations, this.ctx.explorationId);
+      if (!box || !ex) return box;
+      const lb = this.implantLayerButton(ex);
+      if (ex.kind === 'seeg') {
+        const imp = box.querySelector('.ih-imp');
+        if (imp) imp.closest('.ih-r') ? imp.closest('.ih-r').remove() : imp.remove();
+        const P = S.projectsOf(ex),
+          cur = P.find(p => p.active),
+          locked = S.projectLocked(ex);
+        // ligne v4 : le choix du projet et les calques sont sur la carte « Schémas d'implantation » (implant_schemes.js), plus ici
+      } else if (lb) {
+        const row = h('div', 'ih-proj', `<span class="spacer"></span>${lb}`);
+        box.appendChild(row);
+      }
+      const lbt = box.querySelector('[data-a=layers]');
+      if (lbt)
+        lbt.onclick = e =>
+          this.implantLayerMenu(ex, e.currentTarget, () => this.renderElectrodes && this.renderElectrodes());
+      return box;
+    },
+    'implant_projects'
+  );
+
   /** planification : le panneau « Implantation : projet · calques » n'apparaît qu'une fois des électrodes localisées */
   SV.Ext.after(A, 'renderElectrodes', function () {
     if (this.ui.wm === 'plan') {
@@ -356,21 +360,26 @@
     }
   });
   /** barre de l'étape : ⋯ (renommer, supprimer) */
-  A.renderSubbar = function () {
-    const r = sb0.apply(this, arguments),
-      st = this.currentStage && this.currentStage(),
-      bar = document.querySelector('#subbar .sb-title');
-    if (
-      st &&
-      bar &&
-      ['phase1', 'seeg', 'other', 'meeting', 'procedure'].includes(st.kind) &&
-      !bar.querySelector('.sb-more')
-    ) {
-      const b = h('button', 'mini-btn sb-more', '⋯');
-      b.title = 'renommer, supprimer cette étape';
-      b.onclick = e => this.stageMenu(st, e.currentTarget);
-      bar.appendChild(b);
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'renderSubbar',
+    function (next) {
+      const r = next(),
+        st = this.currentStage && this.currentStage(),
+        bar = document.querySelector('#subbar .sb-title');
+      if (
+        st &&
+        bar &&
+        ['phase1', 'seeg', 'other', 'meeting', 'procedure'].includes(st.kind) &&
+        !bar.querySelector('.sb-more')
+      ) {
+        const b = h('button', 'mini-btn sb-more', '⋯');
+        b.title = 'renommer, supprimer cette étape';
+        b.onclick = e => this.stageMenu(st, e.currentTarget);
+        bar.appendChild(b);
+      }
+      return r;
+    },
+    'implant_projects'
+  );
 })((window.SV = window.SV || {}));

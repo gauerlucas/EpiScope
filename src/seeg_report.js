@@ -99,7 +99,7 @@
       c.className = 'card form sr-c-gen';
       c.innerHTML = `<div class="card-h">Pour le rapport SEEG <span class="muted">reprises en tête du rapport ; les dates du monitoring sont celles de l’exploration, ci-dessus</span></div>
         <label>Objet de la demande <input data-f="object" value="${esc(Rp.object || '')}" placeholder="bilan pré-chirurgical de phase 2 (SEEG) d’une épilepsie…"></label>
-        <label>Traitement à l’admission <textarea data-f="treatment" rows="2" placeholder="${esc(P.aeds || '')}">${esc(Rp.treatment || '')}</textarea></label>
+        ${this.seegTreatmentHtml(ex)}
         <label>Conditions <input data-f="conditions" value="${esc(Rp.conditions || '')}" placeholder="sevrage, privation de sommeil…"></label>`;
       // dessins de l'auteur (10 décembre) : sous la fiche de l'exploration (dates, centre, statut), sans répéter ses dates
       const exCard = host.querySelector('.ex-form') && host.querySelector('.ex-form').closest('.card'),
@@ -108,6 +108,50 @@
       else if (head && head.nextSibling) host.insertBefore(c, head.nextSibling);
       else host.appendChild(c);
       this.bindFields(c, Rp, 'exploration');
+      this.seegTreatmentBind(c, ex);
+    },
+    /** audit P32 : traitement à l'admission repris du dossier (traitement en cours à la date de début de l'exploration,
+     *  S.treatmentAt), affiché sans rien écrire ; « modifier » le recopie dans le rapport, où il se corrige ; « reprendre
+     *  le dossier » efface la correction */
+    seegTreatmentHtml(ex) {
+      const Rp = ex.report || {},
+        T = S.treatmentAt(this.dossier, ex.start);
+      const src = T
+        ? `d’après le dossier : ${T.from === 'current' ? 'traitement actuel' : 'historique des traitements'}${T.since ? ', depuis ' + esc(S.fmtPartial(T.since)) : ''}${ex.start ? ' (début de l’exploration le ' + esc(fmtDate(ex.start)) + ')' : ''}`
+        : 'aucun traitement daté avant le début de l’exploration dans le dossier';
+      return Rp.treatment
+        ? `<label>Traitement à l’admission <span class="muted small">corrigé pour ce rapport${T ? ' · <button type="button" class="mini-btn sr-tr-back" title="effacer la correction : le rapport reprend le traitement du dossier">reprendre le dossier</button>' : ''}</span><textarea data-f="treatment" rows="2">${esc(Rp.treatment)}</textarea></label>`
+        : `<div class="sr-tr"><div class="lbl">Traitement à l’admission <span class="muted small">${src}</span></div><div class="sr-tr-v">${T ? esc(T.text).replace(/\n/g, '<br>') : '<span class="muted">—</span>'}</div><button type="button" class="mini-btn sr-tr-edit" title="corriger le traitement pour ce rapport (le dossier ne change pas)">modifier</button></div>`;
+    },
+    seegTreatmentBind(c, ex) {
+      const redo = () => {
+        const old = c.querySelector('.sr-tr, label:has([data-f=treatment])');
+        if (!old) return;
+        old.insertAdjacentHTML('afterend', this.seegTreatmentHtml(ex));
+        const now = old.nextElementSibling;
+        old.remove();
+        if (now && now.querySelector('[data-f]')) this.bindFields(now, ex.report, 'exploration');
+        this.seegTreatmentBind(c, ex);
+      };
+      const ed = c.querySelector('.sr-tr-edit'),
+        back = c.querySelector('.sr-tr-back');
+      if (ed)
+        ed.onclick = () => {
+          const T = S.treatmentAt(this.dossier, ex.start);
+          this.edit({ kind: 'exploration', id: ex.id, text: 'traitement à l’admission' }, () => {
+            ex.report.treatment = (T && T.text) || ' ';
+          });
+          redo();
+          const ta = c.querySelector('[data-f=treatment]');
+          if (ta) ta.focus();
+        };
+      if (back)
+        back.onclick = () => {
+          this.edit({ kind: 'exploration', id: ex.id, text: 'traitement à l’admission repris du dossier' }, () => {
+            ex.report.treatment = '';
+          });
+          redo();
+        };
     },
     renderSeegReportView(box, st, mode) {
       const d = this.dossier,
@@ -524,7 +568,10 @@
           body += `<div class="callout"><p><b>Monitoring vidéo-SEEG prolongé</b>${ex.start ? ' du ' + fmtDate(ex.start) : ''}${ex.end ? ' au ' + fmtDate(ex.end) : ''}${days ? ` (${days} jours)` : ''}${ex.center ? ' · ' + esc(ex.center) : ''}</p>
             <p><b>Patient${F ? 'e' : ''}</b> : ${esc(this.dname(d))}${P.birthYear ? ', ' + (F ? 'née' : 'né(e)') + ' en ' + esc(P.birthYear) : ''}${P.handedness ? ', ' + esc(V.handedness[P.handedness]) : ''}</p>
             <p><b>Objet de la demande</b> : ${esc(Rp.object || 'bilan pré-chirurgical de phase 2 (SEEG) d’une épilepsie pharmacorésistante')}</p>
-            ${Rp.treatment || P.aeds ? `<p><b>Traitement à l’admission</b> : ${esc(Rp.treatment || P.aeds).replace(/\n/g, '<br>')}</p>` : ''}${Rp.conditions ? `<p><b>Conditions</b> : ${esc(Rp.conditions)}</p>` : ''}</div>`;
+            ${(() => {
+              const tr = String(Rp.treatment || '').trim() || (S.treatmentAt(d, ex.start) || {}).text || '';
+              return tr ? `<p><b>Traitement à l’admission</b> : ${esc(tr).replace(/\n/g, '<br>')}</p>` : '';
+            })()}${Rp.conditions ? `<p><b>Conditions</b> : ${esc(Rp.conditions)}</p>` : ''}</div>`;
           // chapitres numérotés au fil du compte rendu (« Synthèse des crises » et « Autres analyses » seulement s'il y a lieu)
           const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'],
             ch = { n: 0 },

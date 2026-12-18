@@ -262,55 +262,7 @@
       if (this.sliceMarkers) this.sliceMarkers();
       if (this.ui.screen === 'loc' && this.refreshImagingScreen) this.refreshImagingScreen();
     },
-    /** choix de l'implantation de référence et calques (Localisation › 5, onglet Électrodes) */
-    implantPanel(ex, compact) {
-      const st = S.implantState(ex),
-        I = ex.implant || (ex.implant = {}),
-        d = this.dossier,
-        others = d.explorations.filter(x => x.kind === 'seeg' && x !== ex && (x.electrodes.length || x.implantPlan));
-      const el = h('div', 'impl-ref' + (compact ? ' compact' : ''));
-      if (!st.adopted && !st.nPlan) {
-        // pas de projet : rien à choisir
-        el.innerHTML = `<div class="ir-opt on"><i class="sw" style="background:${css(COL.real)}"></i><div><b>Implantation réelle</b><div class="muted small">${st.nReal ? `${st.nReal} électrode${st.nReal > 1 ? 's' : ''} localisée${st.nReal > 1 ? 's' : ''} · pas de projet d’implantation : elle fait foi` : 'pas de projet d’implantation ni d’électrode localisée'}</div></div></div>${this.implantLayerButton ? `<div class="ir-layers"><span class="lbl">Calques</span>${this.implantLayerButton(ex)}</div>` : ''}`;
-        const lb0 = el.querySelector('[data-a=layers]');
-        if (lb0) lb0.onclick = e => this.implantLayerMenu(ex, e.currentTarget, () => this.implantPanelRefresh());
-        return el;
-      }
-      const chk = st.nReal ? `${st.nChecked}/${st.nReal} vérifiée${st.nChecked > 1 ? 's' : ''}` : '';
-      el.innerHTML = `<div class="ir-opts">
-          <div class="ir-opt${!st.adopted ? ' on' : ''}"><i class="sw" style="background:${css(COL.plan)}"></i><div><b>Projet d’implantation</b><div class="muted small">${st.nPlan} électrode${st.nPlan > 1 ? 's' : ''} prévue${st.nPlan > 1 ? 's' : ''}${st.adopted && ex.implantPlan ? ' · figé le ' + fmtDate(ex.implantPlan.date) : ''}</div></div>${st.adopted ? '<button class="mini-btn" data-a="revert">revenir au projet</button>' : '<span class="badge">en cours</span>'}</div>
-          <div class="ir-opt${st.adopted ? ' on' : ''}"><i class="sw" style="background:${css(COL.real)}"></i><div><b>Implantation réelle</b><div class="muted small">${st.nReal ? `${st.nReal} électrode${st.nReal > 1 ? 's' : ''} localisée${st.nReal > 1 ? 's' : ''} sur le scanner · ${chk}` : 'aucune électrode localisée (étapes 1 à 4)'}${st.adopted ? ' · adoptée le ' + fmtDate(st.adopted) : ''}</div></div>${st.adopted ? '<span class="badge ok">de référence</span>' : `<button class="mini-btn primary" data-a="adopt"${st.nReal ? '' : ' disabled'} title="à faire une fois le recalage du scanner et les électrodes vérifiés">adopter</button>`}</div>
-        </div>
-        ${!st.adopted && st.nReal && st.nChecked < st.nReal ? `<div class="note small">${st.nReal - st.nChecked} électrode${st.nReal - st.nChecked > 1 ? 's' : ''} pas encore vérifiée${st.nReal - st.nChecked > 1 ? 's' : ''} (étape 4) : vérifiez-les avant d’adopter l’implantation réelle.</div>` : ''}
-        ${!st.adopted && st.planOnly.length && st.nReal ? `<div class="muted small">Du projet, sans électrode localisée : ${st.planOnly.map(e => esc(e.name)).join(' ')} — retirées à l’adoption (le projet reste consultable en calque).</div>` : ''}
-        <div class="ir-layers"><span class="lbl">Calques</span>
-          ${!st.adopted ? `<label class="chip"${st.nReal ? '' : ' hidden'}><input type="checkbox" data-l="showReal"${I.showReal !== false ? ' checked' : ''}> <i class="sw" style="background:${css(COL.real)}"></i> implantation réelle</label>` : `<label class="chip"${ex.implantPlan ? '' : ' hidden'}><input type="checkbox" data-l="showPlan"${I.showPlan ? ' checked' : ''}> <i class="sw" style="background:${css(COL.plan)}"></i> projet d’implantation</label>`}
-          ${this.implantLayerButton ? this.implantLayerButton(ex) : ''}
-        </div>`;
-      const ad = el.querySelector('[data-a=adopt]');
-      if (ad)
-        ad.onclick = async () => {
-          if (await this.implantAdopt(ex)) this.implantPanelRefresh();
-        };
-      const rv = el.querySelector('[data-a=revert]');
-      if (rv)
-        rv.onclick = async () => {
-          if (await this.implantRevert(ex)) this.implantPanelRefresh();
-        };
-      el.querySelectorAll('input[data-l]').forEach(
-        x =>
-          (x.onchange = () => {
-            this.edit({ kind: 'exploration', id: ex.id, text: 'calques d’implantation' }, () => {
-              I[x.dataset.l] = x.checked;
-            });
-            this.implantGhostsUpdate();
-            if (this.sliceMarkers) this.sliceMarkers();
-          })
-      );
-      const lb = el.querySelector('[data-a=layers]');
-      if (lb) lb.onclick = e => this.implantLayerMenu(ex, e.currentTarget, () => this.implantPanelRefresh());
-      return el;
-    },
+    // implantPanel : implant_schemes.js
     implantPanelRefresh() {
       if (this.ui.screen === 'loc') {
         const b = $('locRef'),
@@ -342,26 +294,30 @@
   Object.assign(SV.app, M);
   SV.Ext.point(SV.app, 'implantSliceMarkers');
 
-  // ---------------------------------------------------------------- greffes
-  const A = SV.app,
-    bef0 = A.buildElectrodeFor,
-    rl0 = A.renderLocalisationView;
+  // ---------------------------------------------------------------- extensions (SV.Ext)
+  const A = SV.app;
   /** géométrie : 'plan' ignore les plots réels, 'real' n'accepte que les électrodes localisées ; sans précision, la
    *  reconstruction des électrodes principales suit l'implantation de référence de l'exploration */
-  A.buildElectrodeFor = function (spec, space, geom) {
-    if (geom === undefined && this._inRebuild) geom = this.mainGeom();
-    if (geom === 'plan' && hasReal(spec)) {
-      if (!hasPlan(spec)) {
-        if (this._inRebuild) this._hiddenSpecIds.add(spec.id);
-        return null;
+  SV.Ext.around(
+    A,
+    'buildElectrodeFor',
+    function (next, spec, space, geom) {
+      if (geom === undefined && this._inRebuild) geom = this.mainGeom();
+      if (geom === 'plan' && hasReal(spec)) {
+        if (!hasPlan(spec)) {
+          if (this._inRebuild) this._hiddenSpecIds.add(spec.id);
+          return null;
+        }
+        const s2 = Object.assign({}, spec);
+        delete s2.real;
+        return next(s2, space);
       }
-      const s2 = Object.assign({}, spec);
-      delete s2.real;
-      return bef0.call(this, s2, space);
-    }
-    if (geom === 'real' && !hasReal(spec)) return null;
-    return bef0.call(this, spec, space);
-  };
+      if (geom === 'real' && !hasReal(spec)) return null;
+      return next(spec, space);
+    },
+    'implant_layers'
+  );
+
   SV.Ext.around(A, 'rebuildElectrodes', function (next) {
     this._hiddenSpecIds = new Set();
     this._inRebuild = true;
@@ -396,18 +352,24 @@
       b = box && this.implantBanner();
     if (b) box.insertBefore(b, box.firstChild);
   });
-  A.renderLocalisationView = function (box, st) {
-    const r = rl0.apply(this, arguments),
-      col = box && box.querySelector('.loc-col');
-    if (!col || !st || !st.obj) return r;
-    const card = h(
-      'div',
-      'card',
-      '<div class="card-h"><span class="stepn">3</span>Implantation de référence</div><div id="locRef"></div>'
-    );
-    col.appendChild(card);
-    $('locRef').appendChild(this.implantPanel(st.obj));
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'renderLocalisationView',
+    function (next, box, st) {
+      const r = next(),
+        col = box && box.querySelector('.loc-col');
+      if (!col || !st || !st.obj) return r;
+      const card = h(
+        'div',
+        'card',
+        '<div class="card-h"><span class="stepn">3</span>Implantation de référence</div><div id="locRef"></div>'
+      );
+      col.appendChild(card);
+      $('locRef').appendChild(this.implantPanel(st.obj));
+      return r;
+    },
+    'implant_layers'
+  );
+
   SV.ImplantLayers = { COL };
 })((window.SV = window.SV || {}));

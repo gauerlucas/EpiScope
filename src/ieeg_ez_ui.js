@@ -1478,15 +1478,18 @@
   };
   Object.assign(A, M);
 
-  // ---------------------------------------------------------------- greffes : fond, barre, fenêtres et aperçu des deux onglets
-  const g = (name, fn) => {
-    const f0 = A[name];
-    A[name] = function () {
-      const V = this._iev;
-      if (V && (V.meth === 'fp' || V.meth === 'em')) return fn.apply(this, arguments);
-      return f0 ? f0.apply(this, arguments) : undefined;
-    };
-  };
+  // ---------------------------------------------------------------- extensions (SV.Ext.around) : fond, barre, fenêtres et aperçu des deux onglets
+  const g = (name, fn) =>
+    SV.Ext.around(
+      A,
+      name,
+      function (next, ...args) {
+        const V = this._iev;
+        if (V && (V.meth === 'fp' || V.meth === 'em')) return fn.apply(this, args);
+        return next();
+      },
+      'ieeg_ez_ui'
+    );
   g('ieegHeatLabel', function () {
     return this._iev.meth === 'fp' ? 'activité rapide / référence' : 'puissance HF (z)';
   });
@@ -1627,26 +1630,34 @@
     }
   });
   // exclusions : EM recorrigé (nombre de tests), lignes à jour
-  const af0 = A.ieegAfterExcl;
-  A.ieegAfterExcl = function () {
-    if (af0) af0.apply(this, arguments);
-    const V = this._iev;
-    if (V && V.em) {
-      this.ieegEMDerive();
-      if (V.meth === 'em') this.ieegEMRender(true);
-    }
-    if (V && V.rec && this.ieegLast('fp')) this.ieegFPTime();
-    if (V && V.meth === 'fp') this.ieegFPRender(true);
-  };
+  SV.Ext.around(
+    A,
+    'ieegAfterExcl',
+    function (next) {
+      next();
+      const V = this._iev;
+      if (V && V.em) {
+        this.ieegEMDerive();
+        if (V.meth === 'em') this.ieegEMRender(true);
+      }
+      if (V && V.rec && this.ieegLast('fp')) this.ieegFPTime();
+      if (V && V.meth === 'fp') this.ieegFPRender(true);
+    },
+    'ieeg_ez_ui'
+  );
   // voie choisie (clic dans le tracé) : image temps-fréquence de cette voie
-  const dr0 = A.ieegGotoT;
-  A.ieegGotoT = function () {
-    const r = dr0.apply(this, arguments);
-    const V = this._iev;
-    if (V && V.meth === 'fp') {
-      const cv = V.sb && V.sb.querySelector('.ie-tfplot');
-      if (cv) this.ieegFPPlot(cv);
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'ieegGotoT',
+    function (next) {
+      const r = next();
+      const V = this._iev;
+      if (V && V.meth === 'fp') {
+        const cv = V.sb && V.sb.querySelector('.ie-tfplot');
+        if (cv) this.ieegFPPlot(cv);
+      }
+      return r;
+    },
+    'ieeg_ez_ui'
+  );
 })(window.SV);

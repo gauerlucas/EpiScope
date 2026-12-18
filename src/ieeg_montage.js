@@ -711,72 +711,81 @@
     return r;
   });
   // voies affichées : ordre et filtre de substance grise du montage
-  const lanes0 = A.ieegLanes;
-  A.ieegLanes = function () {
-    const r = lanes0.apply(this, arguments),
-      V = this._iev;
-    if (!V || !V.D) return r;
-    this.ieegLayoutCompute();
-    if (V.order) V.lanes.sort((a, b) => V.rank[a] - V.rank[b]);
-    if (V.gmOk) {
-      V.lanes = V.lanes.filter(i => V.gmOk[i]);
-      V.nHidden = V.D.length - V.lanes.length;
-    }
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'ieegLanes',
+    function (next) {
+      const r = next(),
+        V = this._iev;
+      if (!V || !V.D) return r;
+      this.ieegLayoutCompute();
+      if (V.order) V.lanes.sort((a, b) => V.rank[a] - V.rank[b]);
+      if (V.gmOk) {
+        V.lanes = V.lanes.filter(i => V.gmOk[i]);
+        V.nHidden = V.D.length - V.lanes.length;
+      }
+      return r;
+    },
+    'ieeg_montage'
+  );
+
   // gouttière : glisser-déposer des voies et des groupes, renommage des groupes
-  const bc0 = A.ieegBindCanvas;
-  A.ieegBindCanvas = function () {
-    const r = bc0.apply(this, arguments),
-      V = this._iev,
-      cv = V.cv,
-      down0 = cv.onpointerdown,
-      move0 = cv.onpointermove,
-      up0 = cv.onpointerup;
-    let G = null;
-    const dropPos = e => {
-      const g = V.geo,
-        y = e.clientY - cv.getBoundingClientRect().top;
-      return Math.max(0, Math.min(V.lanes.length, Math.round((y - g.TOP) / g.laneH) + V.scroll));
-    };
-    cv.onpointerdown = e => {
-      const p = e.button === 0 ? this.ieegHit(e) : null;
-      if (p && p.gutter && p.lane >= 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-        G = { p, y: e.clientY, moved: false, whole: V.grpKey ? p.x < 96 : e.altKey };
-        cv.setPointerCapture(e.pointerId);
-        return;
-      }
-      return down0(e);
-    };
-    cv.onpointermove = e => {
-      if (!G) return move0(e);
-      if (!G.moved && Math.abs(e.clientY - G.y) < 5) return;
-      G.moved = true;
-      V.dropAt = dropPos(e);
-      cv.style.cursor = 'grabbing';
-      this.ieegDraw();
-    };
-    cv.onpointerup = e => {
-      if (!G) return up0(e);
-      const g = G;
-      G = null;
-      cv.style.cursor = '';
-      if (g.moved) {
-        const pos = V.dropAt;
-        V.dropAt = null;
-        if (pos != null) this.ieegMoveLanes(g.p.lane, pos, g.whole);
-        else this.ieegDraw();
-        return;
-      }
-      V.selMark = null;
-      this.ieegLaneClick(g.p.lane, e);
-      this.ieegDraw();
-      if (V.ei) this.ieegEIRender(true);
-    };
-    cv.ondblclick = e => {
-      const p = this.ieegHit(e);
-      if (p && p.gutter && p.lane >= 0 && V.grpKey && p.x < 96) this.ieegRenameGroup(p, e);
-    };
-    return r;
-  };
+  SV.Ext.around(
+    A,
+    'ieegBindCanvas',
+    function (next) {
+      const r = next(),
+        V = this._iev,
+        cv = V.cv,
+        down0 = cv.onpointerdown,
+        move0 = cv.onpointermove,
+        up0 = cv.onpointerup;
+      let G = null;
+      const dropPos = e => {
+        const g = V.geo,
+          y = e.clientY - cv.getBoundingClientRect().top;
+        return Math.max(0, Math.min(V.lanes.length, Math.round((y - g.TOP) / g.laneH) + V.scroll));
+      };
+      cv.onpointerdown = e => {
+        const p = e.button === 0 ? this.ieegHit(e) : null;
+        if (p && p.gutter && p.lane >= 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          G = { p, y: e.clientY, moved: false, whole: V.grpKey ? p.x < 96 : e.altKey };
+          cv.setPointerCapture(e.pointerId);
+          return;
+        }
+        return down0(e);
+      };
+      cv.onpointermove = e => {
+        if (!G) return move0(e);
+        if (!G.moved && Math.abs(e.clientY - G.y) < 5) return;
+        G.moved = true;
+        V.dropAt = dropPos(e);
+        cv.style.cursor = 'grabbing';
+        this.ieegDraw();
+      };
+      cv.onpointerup = e => {
+        if (!G) return up0(e);
+        const g = G;
+        G = null;
+        cv.style.cursor = '';
+        if (g.moved) {
+          const pos = V.dropAt;
+          V.dropAt = null;
+          if (pos != null) this.ieegMoveLanes(g.p.lane, pos, g.whole);
+          else this.ieegDraw();
+          return;
+        }
+        V.selMark = null;
+        this.ieegLaneClick(g.p.lane, e);
+        this.ieegDraw();
+        if (V.ei) this.ieegEIRender(true);
+      };
+      cv.ondblclick = e => {
+        const p = this.ieegHit(e);
+        if (p && p.gutter && p.lane >= 0 && V.grpKey && p.x < 96) this.ieegRenameGroup(p, e);
+      };
+      return r;
+    },
+    'ieeg_montage'
+  );
 })((window.SV = window.SV || {}));
